@@ -1,0 +1,21 @@
+{
+  "name": "grot-code",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "files": ["dist"],
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "bin": { "grot": "dist/index.js" },
+  "scripts": {
+    "dev": "node src/index.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "pnpm dlx @biomejs/biome@2.3.8 check .",
+    "format": "pnpm dlx @biomejs/biome@2.3.8 format --write .",
+    "test": "pnpm build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "5.9.3"
+  }
+}

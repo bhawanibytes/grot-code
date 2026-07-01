@@ -1,7 +1,7 @@
 # Grot Code roadmap
 
-**Current stage** — Planning v0.1.0. The first working coding workflow is
-the v0.4.0 MVP. All releases below are planned.
+**Current stage** — Building v0.1.0. The first working coding workflow is
+the v0.4.0 MVP. No releases have shipped yet.
 
 The [product requirements](PRD.md) define the expected behavior. Each
 milestone builds on the previous one. Keep earlier acceptance checks passing

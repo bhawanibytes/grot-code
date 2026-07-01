@@ -1,11 +1,28 @@
 # Grot Code
 
-Grot Code is a coding agent for the terminal, planned in TypeScript with
-the Vercel AI SDK. The goal is to take a failing test from diagnosis to a
+Grot Code is a coding agent for the terminal, written in TypeScript with
+a planned Vercel AI SDK integration. The goal is to take a failing test from diagnosis to a
 verified fix in one session. You review the diff and decide which commands run.
 
-**Project status** — Planning v0.1.0. This repository contains the design
-and release specifications. There is no CLI to install yet.
+**Project status** — The CLI builds and prints a startup message. Interactive
+chat is still in development. No model credentials are needed yet.
+
+## Run the development build
+
+Use Node.js 24 or later and pnpm. From the repository root, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Run `pnpm typecheck` for strict type checking and `pnpm test` to build
+and run the offline smoke test. To run the compiled entry point separately,
+use `pnpm build` followed by `node dist/index.js`.
+
+Use `pnpm lint` to check code and `pnpm format` to apply formatting.
+Both use a pinned version of Biome via `pnpm dlx` and need registry access
+on first use.
 
 ## A preview of the first release
 

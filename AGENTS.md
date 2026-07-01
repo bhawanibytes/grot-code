@@ -15,7 +15,7 @@ AI SDK. These instructions apply to contributors working in this repository.
 
 ## Current scope
 
-The repository is in planning. The first release targets FR-01 through FR-04.
+The first release targets FR-01 through FR-04.
 The `grot` executable will stream conversations with one configured model
 and keep completed turns in memory. Keep workspace access, shell execution,
 persistent sessions, and model switching out of the v0.1.0 product.
@@ -43,8 +43,7 @@ For documentation changes, check relative links and compare the affected
 requirements with the release specification. Keep planned behavior clearly
 identified until implementation and verification are complete.
 
-Once the package exists, check `package.json` for available scripts. The
-planned checks are `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`.
+Check `package.json` for available scripts. The checks are `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`.
 Run the relevant checks for each change. Report what passed and what could
 not be verified.
 
