@@ -16,8 +16,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+esbuild resolves extensionless imports in the CLI and tests. Use `pnpm dev`
+to bundle and run the CLI during development.
+
 Run `pnpm typecheck` for strict type checking and `pnpm test` to build
-and run the offline smoke test. To run the compiled entry point separately,
+and run the offline tests. To run the compiled entry point separately,
 use `pnpm build` followed by `node dist/index.js`.
 
 Use `pnpm lint` to check code and `pnpm format` to apply formatting.

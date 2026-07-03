@@ -22,15 +22,21 @@ persistent sessions, and model switching out of the v0.1.0 product.
 
 ## Implementation conventions
 
+- Keep files small and focused on one responsibility. Break long functions
+  into short, named operations. Move distinct responsibilities into separate
+  modules and keep shared test helpers separate from test cases.
 - Use one pnpm package, Node.js, ESM, and strict TypeScript. Avoid explicit
   `any` and unchecked casts. Narrow `unknown` values at external boundaries.
+- Omit extensions on relative module imports and re-exports in source and
+  tests, including type imports. For example, use `./agent/stream`.
+  Keep explicit filenames for data files such as `package.json`.
 - Validate configuration with Zod. Infer types from schemas where practical.
 - Check Node.js built-ins and existing dependencies before adding a package.
   Explain what a new dependency provides and update the lockfile with pnpm.
 - Keep terminal I/O in `src/cli.ts`. Handle `/help`, `/clear`, `/exit`, and
   blank input locally. Allow one active turn at a time.
-- Keep streaming and history in `src/agent.ts`. Accept a model and abort
-  signal from the caller. Append the prompt and reply together on success.
+- Keep session history in `src/agent.ts` and streaming in `src/agent/stream.ts`.
+  Accept a model and abort signal from the caller. Append the prompt and reply together on success.
 - On cancellation or failure, preserve earlier turns, ignore late chunks,
   remove turn listeners, and restore the prompt exactly once.
 - Validate settings in `src/config.ts` and wire components in `src/index.ts`.

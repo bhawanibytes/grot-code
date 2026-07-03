@@ -2,20 +2,23 @@
   "name": "grot-code",
   "version": "0.1.0-dev.0",
   "private": true,
-  "files": ["dist"],
+  "files": ["dist/index.js"],
   "type": "module",
   "engines": { "node": ">=24" },
   "bin": { "grot": "dist/index.js" },
   "scripts": {
-    "dev": "node src/index.ts",
-    "build": "tsc",
+    "dev": "pnpm bundle && node dist/index.js",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js",
+    "build": "pnpm typecheck && pnpm bundle",
     "typecheck": "tsc --noEmit",
     "lint": "pnpm dlx @biomejs/biome@2.3.8 check .",
     "format": "pnpm dlx @biomejs/biome@2.3.8 format --write .",
-    "test": "pnpm build && node --test tests/*.test.mjs"
+    "bundle:tests": "esbuild tests/*.test.mjs --bundle --platform=node --format=esm --outdir=.test-dist",
+    "test": "pnpm build && pnpm bundle:tests && node --test .test-dist/*.test.js"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3"
   }
 }
