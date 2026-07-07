@@ -1,15 +1,69 @@
 import assert from "node:assert/strict";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import manifest from "../package.json" with { type: "json" };
+import { setImmediate } from "node:timers/promises";
+import { stripVTControlCharacters } from "node:util";
+import { runCli } from "../src/cli";
 
-test("the compiled grot entry point prints its startup message", async (t) => {
-  const chunks = [];
-  const output = t.mock.method(process.stdout, "write", (chunk) => {
-    chunks.push(String(chunk));
-    return true;
+function session(model, isTTY = false) {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  output.isTTY = isTTY;
+  let text = "";
+  output.on("data", (chunk) => {
+    text += chunk;
   });
+  const done = runCli(model, input, output);
+  const read = () => stripVTControlCharacters(text).replaceAll("\r", "");
+  return { input, done, read };
+}
 
-  await import(new URL(`../${manifest.bin.grot}`, import.meta.url));
-  output.mock.restore();
-  assert.match(chunks.join(""), /^Grot Code/);
+test("commands stay local and clear resets history", async () => {
+  const requests = [];
+  const cli = session(async function* (messages) {
+    requests.push(messages);
+    yield "ok";
+  });
+  cli.input.end("  \n/help\nfirst\nsecond\n/clear\nnew\n/exit\nignored\n");
+  await cli.done;
+  assert.match(cli.read(), /^Grot Code/);
+  assert.match(cli.read(), /\/help.*\n\/clear.*\n\/exit/);
+  const lengths = requests.map((messages) => messages.length);
+  assert.deepEqual(lengths, [1, 3, 1]);
+  assert.deepEqual(requests[2], [{ role: "user", content: "new" }]);
+});
+
+test("Ctrl+C interrupts a paused reply and restores one prompt", async () => {
+  const gate = Promise.withResolvers();
+  const listeners = process.listenerCount("SIGINT");
+  const cli = session(async function* () {
+    yield "partial";
+    await gate.promise;
+    yield "late";
+  }, true);
+  cli.input.write("hello\n");
+  await setImmediate();
+  assert.match(cli.read(), /hello\npartial$/);
+  cli.input.write("\x03");
+  await setImmediate();
+  gate.resolve();
+  await setImmediate();
+  assert.match(cli.read(), /partial\n\[Interrupted\]\n> $/);
+  assert.equal(process.listenerCount("SIGINT"), listeners);
+  cli.input.end("/exit\n");
+  await cli.done;
+});
+
+test("a failed request hides provider details and accepts a retry", async () => {
+  const cli = session(async function* (messages) {
+    if (messages[0].content === "fail") throw new Error("private details");
+    yield "recovered";
+  });
+  cli.input.write("fail\n");
+  await setImmediate();
+  assert.match(cli.read(), /\[Request failed. Try again.\]\n> $/);
+  cli.input.end("retry\n");
+  await cli.done;
+  assert.doesNotMatch(cli.read(), /private details/);
+  assert.match(cli.read(), /recovered/);
 });

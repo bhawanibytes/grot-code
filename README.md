@@ -4,8 +4,9 @@ Grot Code is a coding agent for the terminal, written in TypeScript with
 a planned Vercel AI SDK integration. The goal is to take a failing test from diagnosis to a
 verified fix in one session. You review the diff and decide which commands run.
 
-**Project status** — The CLI builds and prints a startup message. Interactive
-chat is still in development. No model credentials are needed yet.
+**Project status** — The interactive terminal runs an offline preview.
+It streams a turn number and a fixed message so you can try the controls.
+No prompts leave your machine. Live model integration is the next step.
 
 ## Run the development build
 
@@ -16,8 +17,12 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-esbuild resolves extensionless imports in the CLI and tests. Use `pnpm dev`
-to bundle and run the CLI during development.
+Enter a prompt twice to see the turn number increase. Use `/clear` to
+reset it, `/help` to list commands, and `/exit` to close the session.
+Press Ctrl+C during a reply to interrupt it. The next prompt reuses the
+interrupted turn number.
+
+esbuild resolves extensionless imports in the CLI and tests.
 
 Run `pnpm typecheck` for strict type checking and `pnpm test` to build
 and run the offline tests. To run the compiled entry point separately,
