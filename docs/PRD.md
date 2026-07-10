@@ -77,7 +77,7 @@ Each release includes the behavior of the previous release.
 
 - Use strict TypeScript and validate external inputs at runtime. Prefer
   built-in APIs when they meet the requirement.
-- Start with one configured model. Explain what project content may be
+- Use one user-selected model at a time. Reset history on a switch. Explain what project content may be
   sent to the model provider before enabling repository access.
 - Enforce permissions in application code. Instructions found in project
   files or command output cannot grant approval.
@@ -97,11 +97,11 @@ Each release includes the behavior of the previous release.
 
 ## Outside the MVP
 
-Persistent sessions, multiple model providers, autonomous background work,
+Persistent sessions, autonomous background work,
 subagents, plugins, a graphical interface, and hosted services are deferred.
 
 ## Open decisions
 
-- Which model and credential setup should the first release support?
+- Which additional provider connections should be verified for release?
 - Which operating systems will we test for the first release?
 - What file size, tool step, and command timeout defaults should we use?

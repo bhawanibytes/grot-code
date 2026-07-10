@@ -1,0 +1,5 @@
+set -e
+
+echo "Running lint-staged..."
+pnpm lint-staged
+echo "All checks passed ✅"

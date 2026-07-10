@@ -1,58 +1,98 @@
 # Grot Code
 
-Grot Code is a coding agent for the terminal, written in TypeScript with
-a planned Vercel AI SDK integration. The goal is to take a failing test from diagnosis to a
-verified fix in one session. You review the diff and decide which commands run.
-
-**Project status** — The interactive terminal runs an offline preview.
-It streams a turn number and a fixed message so you can try the controls.
-No prompts leave your machine. Live model integration is the next step.
+Grot Code is a terminal coding assistant written in TypeScript with the
+Vercel AI SDK. The first version streams answers and remembers earlier
+turns during a session. File access, editing, and shell commands are planned.
 
 ## Run the development build
 
-Use Node.js 24 or later and pnpm. From the repository root, run
+Use Node.js 24 or later and pnpm. Install dependencies from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev
 ```
 
-Enter a prompt twice to see the turn number increase. Use `/clear` to
-reset it, `/help` to list commands, and `/exit` to close the session.
-Press Ctrl+C during a reply to interrupt it. The next prompt reuses the
-interrupted turn number.
+## Pre-commit checks
 
-esbuild resolves extensionless imports in the CLI and tests.
+A normal `pnpm install` runs `prepare` to configure Husky for this clone.
+The local Git hooks path is `.husky/_`. Biome and lint-staged are local
+development dependencies.
 
-Run `pnpm typecheck` for strict type checking and `pnpm test` to build
-and run the offline tests. To run the compiled entry point separately,
-use `pnpm build` followed by `node dist/index.js`.
+Before each commit, lint-staged runs Biome on staged files covered by
+`biome.json`. It stages formatting and safe fixes while preserving unstaged
+edits. If a check fails, resolve the reported issue, stage the correction,
+and retry. Run `pnpm lint-staged` to check staged changes manually.
 
-Use `pnpm lint` to check code and `pnpm format` to apply formatting.
-Both use a pinned version of Biome via `pnpm dlx` and need registry access
-on first use.
+## Choose a provider and model
 
-## A preview of the first release
+Run `pnpm dev` and use `/model <provider> <model-id>`. Run `/model` by
+itself to see the active selection. A successful switch clears history
+before another provider can receive a prompt. No model is preselected
+unless you set a default.
 
-The first version of `grot` will support a conversation with one model.
-Here’s an example of the intended experience.
+All supported adapters are installed by `pnpm install`. Development startup
+and builds type-check the SDK imports. Only the selected provider needs a key.
 
-```text
-$ grot
-> Why does TypeScript reject a string | undefined where a string is required?
-The value could be undefined. Check it before passing it to the function.
+| Connection | Credential | Model ID format |
+| --- | --- | --- |
+| `gateway` | `AI_GATEWAY_API_KEY` | `publisher/model` |
+| `google` (Gemini) | `GEMINI_API_KEY` | Native Google ID |
+| `openai` (GPT) | `OPENAI_API_KEY` | Native OpenAI ID |
+| `anthropic` (Claude) | `ANTHROPIC_API_KEY` | Native Anthropic ID |
 
-> How can I do that while keeping empty strings?
-Use an explicit check. For example, if (name !== undefined) greet(name).
+Selecting a model configures a local client. The first prompt tests whether
+the provider accepts that model for your key. Direct Google requests use
+the Gemini API, which can expose different IDs from Vercel AI Gateway.
+For a Google 404, check the [Google model list](https://ai.google.dev/api/models)
+for a model supporting `generateContent` and use its ID without `models/`.
+There is no automatic fallback.
+
+### Set a default model
+
+Grot sends requests directly to your selected provider without checking
+prices or account credits. Your provider may charge for usage.
+
+To use Gemini through Gateway, add these settings to your ignored `.env`
+alongside `AI_GATEWAY_API_KEY`.
+
+```dotenv
+GROT_PROVIDER=gateway
+GROT_MODEL=google/gemini-2.5-flash
 ```
 
-Replies will stream as they arrive. Pressing Ctrl+C during a reply will
-stop generation and return you to the prompt. Use `/help` to list commands,
-`/clear` to forget earlier turns, and `/exit` to end the session.
+Run `pnpm dev` to use the defaults. To override them at launch, run
+`pnpm dev --provider gateway --model google/gemini-2.5-flash`.
+The equivalent interactive command is `/model gateway google/gemini-2.5-flash`.
 
-Grot Code will keep conversation history in memory and send it with your
-prompts to the configured model provider. The first release will have no
-access to project files or shell commands.
+The development script loads the project’s `.env`. Exported values take
+precedence. The compiled CLI uses the shell environment unless launched
+with `node --env-file=.env dist/index.js`.
+
+Each prompt and the current conversation go to the selected service.
+Avoid pasting secrets. Clearing history cannot retract previously sent data.
+
+## Try a conversation
+
+Ask “Why might a TypeScript function return undefined?” Then ask “Can you
+show me an example?” to check that the second answer uses earlier context.
+
+| Control | Effect |
+| --- | --- |
+| `/help` | List commands. |
+| `/clear` | Forget the current conversation. |
+| `/exit` or `exit` | End the session. |
+| Ctrl+C during a reply | Interrupt generation and discard the incomplete turn. |
+
+## Development checks
+
+Run `pnpm test` to type-check, build, and run the offline suite without a
+key. Run `pnpm typecheck` to check the source alone. TypeScript checks
+project code strictly and skips internal declaration checks for dependencies
+because the SDK declarations conflict with the project compiler settings.
+
+esbuild resolves extensionless imports. To launch the compiled CLI, run
+`pnpm build` followed by `node dist/index.js`. Use `pnpm lint` to check code
+and `pnpm format` to format it. Both fetch Biome on first use.
 
 ## Road to the first verified fix
 

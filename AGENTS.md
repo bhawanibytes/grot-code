@@ -18,9 +18,15 @@ AI SDK. These instructions apply to contributors working in this repository.
 The first release targets FR-01 through FR-04.
 The `grot` executable will stream conversations with one configured model
 and keep completed turns in memory. Keep workspace access, shell execution,
-persistent sessions, and model switching out of the v0.1.0 product.
+and persistent sessions out of the v0.1.0 product.
 
 ## Implementation conventions
+
+- Follow `biome.json` for formatting. Use four spaces, LF line endings,
+  double quotes, a 100-column target, and semicolons only where required.
+
+- Write for the next person reading the code. Use descriptive names and
+  straightforward control flow. Explain surprising decisions in comments.
 
 - Keep files small and focused on one responsibility. Break long functions
   into short, named operations. Move distinct responsibilities into separate
@@ -30,16 +36,23 @@ persistent sessions, and model switching out of the v0.1.0 product.
 - Omit extensions on relative module imports and re-exports in source and
   tests, including type imports. For example, use `./agent/stream`.
   Keep explicit filenames for data files such as `package.json`.
+- Declare every supported provider SDK as a runtime dependency and use
+  static imports so type checking catches missing packages and exports.
 - Validate configuration with Zod. Infer types from schemas where practical.
 - Check Node.js built-ins and existing dependencies before adding a package.
   Explain what a new dependency provides and update the lockfile with pnpm.
+  Prefer compatible dependency ranges. Keep exact versions in the lockfile
+  and omit version numbers from script commands unless required.
 - Keep terminal I/O in `src/cli.ts`. Handle `/help`, `/clear`, `/exit`, and
   blank input locally. Allow one active turn at a time.
 - Keep session history in `src/agent.ts` and streaming in `src/agent/stream.ts`.
   Accept a model and abort signal from the caller. Append the prompt and reply together on success.
 - On cancellation or failure, preserve earlier turns, ignore late chunks,
   remove turn listeners, and restore the prompt exactly once.
-- Validate settings in `src/config.ts` and wire components in `src/index.ts`.
+- Keep runtime configuration in `src/configs/`. Validate environment variables
+  in `env.ts` and define provider options in `model.ts`. Wire components in `src/index.ts`.
+  Let users choose the provider and model. Never hard-code model IDs in source.
+  Keep automated tests offline. Use only free models for live testing.
   Name missing settings in errors. Keep credentials and raw provider errors
   out of terminal output, fixtures, and commits.
 

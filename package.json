@@ -1,24 +1,44 @@
 {
-  "name": "grot-code",
-  "version": "0.1.0-dev.0",
-  "private": true,
-  "files": ["dist/index.js"],
-  "type": "module",
-  "engines": { "node": ">=24" },
-  "bin": { "grot": "dist/index.js" },
-  "scripts": {
-    "dev": "pnpm bundle && node dist/index.js",
-    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js",
-    "build": "pnpm typecheck && pnpm bundle",
-    "typecheck": "tsc --noEmit",
-    "lint": "pnpm dlx @biomejs/biome@2.3.8 check .",
-    "format": "pnpm dlx @biomejs/biome@2.3.8 format --write .",
-    "bundle:tests": "esbuild tests/*.test.mjs --bundle --platform=node --format=esm --outdir=.test-dist",
-    "test": "pnpm build && pnpm bundle:tests && node --test .test-dist/*.test.js"
-  },
-  "devDependencies": {
-    "@types/node": "26.6.12",
-    "esbuild": "0.28.2",
-    "typescript": "5.9.3"
-  }
+    "name": "grot-code",
+    "version": "0.1.0-dev.0",
+    "private": true,
+    "files": [
+        "dist/index.js"
+    ],
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "bin": {
+        "grot": "dist/index.js"
+    },
+    "scripts": {
+        "prepare": "husky",
+        "dev": "pnpm build && node --env-file-if-exists=.env dist/index.js",
+        "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js",
+        "build": "pnpm typecheck && pnpm bundle",
+        "typecheck": "tsc --noEmit",
+        "lint": "biome check .",
+        "format": "biome format --write .",
+        "bundle:tests": "esbuild tests/*.test.mjs --bundle --platform=node --format=esm --packages=external --outdir=.test-dist",
+        "test": "pnpm build && pnpm bundle:tests && node --test .test-dist/*.test.js"
+    },
+    "lint-staged": {
+        "**/*": "biome check --write --files-ignore-unknown=true --no-errors-on-unmatched"
+    },
+    "dependencies": {
+        "@ai-sdk/anthropic": "^4.0.125",
+        "@ai-sdk/google": "^4.0.146",
+        "@ai-sdk/openai": "^4.0.141",
+        "ai": "^7.1.11",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "husky": "^9.1.7",
+        "esbuild": "^0.28.2",
+        "lint-staged": "^17.7.0",
+        "typescript": "^5.9.3",
+        "@types/node": "^26.6.12",
+        "@biomejs/biome": "2.6.11"
+    }
 }

@@ -34,7 +34,7 @@ database until a requirement justifies them.
 | Proposed module | Owns |
 | --- | --- |
 | `src/index.ts` | Load configuration, construct the model, start the CLI, and close resources on exit. |
-| `src/config.ts` | Validate model settings and credentials. Return setup guidance without printing secret values. |
+| `src/configs/env.ts`, `src/configs/model.ts` | Validate credentials and validate the selected model ID. Return setup guidance without printing secret values. |
 | `src/cli.ts` | Read input, handle slash commands and Ctrl+C, render output, and control the prompt. |
 | `src/agent.ts` | Keep completed messages, request a streamed response, and report completion or failure. |
 

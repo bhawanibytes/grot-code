@@ -1,13 +1,22 @@
 {
-  "files": {
-    "includes": ["src/**", "tests/**", "*.json"]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space"
-  },
-  "linter": {
-    "enabled": true,
-    "rules": { "recommended": true }
-  }
+    "files": {
+        "includes": ["src/**", "tests/**", "*.json"]
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineEnding": "lf",
+        "lineWidth": 100
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double",
+            "semicolons": "asNeeded"
+        }
+    },
+    "linter": {
+        "enabled": true,
+        "rules": { "recommended": true }
+    }
 }

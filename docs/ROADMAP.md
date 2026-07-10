@@ -1,6 +1,6 @@
 # Grot Code roadmap
 
-**Current stage** — Building v0.1.0. The first working coding workflow is
+**Current stage** — v0.1.0 passed acceptance checks on Linux and awaits release. The first working coding workflow is
 the v0.4.0 MVP. No releases have shipped yet.
 
 The [product requirements](PRD.md) define the expected behavior. Each
@@ -18,19 +18,19 @@ as new capabilities arrive.
 
 ### v0.1.0 — Interactive conversation
 
-Choose the initial model, credential setup, and operating systems to test.
+Allow provider and model selection. Verify on Linux.
 Build the terminal loop with strict TypeScript and the Vercel AI SDK.
 Keep conversation history in memory and leave workspace tools disabled.
 
-**Ready when**
+**Verified on Linux**
 
-- [ ] Launch `grot`, watch a reply stream, and ask a follow-up that depends
+- [x] Launch `grot`, watch a reply stream, and ask a follow-up that depends
   on the previous turn.
-- [ ] Interrupt a reply with Ctrl+C and simulate a failed model request.
+- [x] Interrupt a reply with Ctrl+C and simulate a failed model request.
   After each event, the next prompt accepts input.
-- [ ] Verify that `/help` lists commands, `/clear` forgets earlier turns,
+- [x] Verify that `/help` lists commands, `/clear` forgets earlier turns,
   and `/exit` ends the session without saving it.
-- [ ] Start without credentials and see actionable guidance with no secrets.
+- [x] Select a model without credentials and see setup guidance with no secrets.
 
 ### v0.2.0 — Read-only exploration
 
@@ -91,7 +91,7 @@ and everyday development to revisit their order.
 | --- | --- | --- |
 | v0.5.0 | Sessions and context | Resume a saved task after restart and retain key decisions through context compaction. |
 | v0.6.0 | Terminal usability and scripting | Complete a task interactively and pipe input into a non-interactive run with a predictable exit code. |
-| v0.7.0 | Model configuration | Run the same sample task with two providers without changing application code. |
+| v0.7.0 | Saved model profiles | Reuse named provider and model settings across sessions. |
 | v0.8.0 | Git review and planning | Review a plan and distinguish agent edits from pre-existing work in a dirty repository. |
 | v0.9.0 | Release testing | Run the acceptance suite on each supported operating system and resolve release blockers. |
 | v1.0.0 | Stable CLI | Install from a clean environment and complete the documented workflow using only the published instructions. |

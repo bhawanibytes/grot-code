@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-import { setTimeout } from "node:timers/promises";
-import type { StreamModel } from "./agent";
-import { runCli } from "./cli";
+import { selectModel } from "./agent/provider"
+import { runCli } from "./cli"
+import { createSession } from "./cli/session"
+import { setupMessage } from "./configs/error"
+import { startup } from "./configs/options"
 
-const preview: StreamModel = async function* (messages, signal) {
-  const turn = (messages.length + 1) / 2;
-  yield `[Preview] Turn ${turn}. `;
-  await setTimeout(800, undefined, { signal });
-  yield "No model connected yet.";
-};
-
-await runCli(preview);
+const session = createSession((choice) => selectModel(choice, process.env))
+try {
+    const initial = startup(process.argv.slice(2), process.env)
+    await runCli(session, process.stdin, process.stdout, initial)
+} catch (error) {
+    console.error(setupMessage(error))
+    process.exitCode = 1
+}
