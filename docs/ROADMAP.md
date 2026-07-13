@@ -1,7 +1,8 @@
 # Grot Code roadmap
 
-**Current stage** — v0.1.0 passed acceptance checks on Linux and awaits release. The first working coding workflow is
-the v0.4.0 MVP. No releases have shipped yet.
+[v0.1.0](../CHANGELOG.md) covers interactive conversation and passed
+acceptance checks on Linux. The next milestone is read-only exploration
+in v0.2.0. The first end-to-end coding workflow is planned for v0.4.0.
 
 The [product requirements](PRD.md) define the expected behavior. Each
 milestone builds on the previous one. Keep earlier acceptance checks passing

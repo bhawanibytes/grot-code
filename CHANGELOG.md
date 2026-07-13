@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0 — Interactive conversation
+
+Grot Code's first CLI milestone lets developers discuss code and errors
+from the terminal. Each session keeps completed exchanges in memory.
+
+### Added
+
+- Stream replies and ask follow-up questions without repeating context.
+- Choose Vercel AI Gateway, Google Gemini, OpenAI, or Anthropic at startup
+  or with `/model`. Switching models clears the current conversation.
+- Interrupt a reply with Ctrl+C and keep earlier completed turns.
+- Use `/help`, `/clear`, and `/exit` without sending a model request.
+- Recover from failed requests without restarting the session.
+
+### Scope and verification
+
+The CLI sends the conversation to the selected service. It has no workspace
+tools, shell execution, or saved transcripts. Provider usage may incur charges.
+
+Linux verification included live Google and Gateway conversations. Direct
+OpenAI and Anthropic requests were tested with simulated HTTP responses.
+See the [acceptance results](docs/releases/v0.1.0.md#verification-notes).

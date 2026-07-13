@@ -1,27 +1,23 @@
 # Grot Code
 
-Grot Code is a terminal coding assistant written in TypeScript with the
-Vercel AI SDK. The first version streams answers and remembers earlier
-turns during a session. File access, editing, and shell commands are planned.
+Grot Code is a TypeScript coding assistant for the terminal. Paste an error,
+ask what it means, and follow up while the conversation stays in memory.
+[Version 0.1.0](CHANGELOG.md) supports chat. File access, editing, and shell
+commands are planned.
 
-## Run the development build
+## Quick start
 
-Use Node.js 24 or later and pnpm. Install dependencies from the repository root.
+Use Node.js 24 or later and pnpm. Run these commands from the repository
+root. The package is private and runs from source.
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Pre-commit checks
-
-A normal `pnpm install` runs `prepare` to configure Husky for this clone.
-The local Git hooks path is `.husky/_`. Biome and lint-staged are local
-development dependencies.
-
-Before each commit, lint-staged runs Biome on staged files covered by
-`biome.json`. It stages formatting and safe fixes while preserving unstaged
-edits. If a check fails, resolve the reported issue, stage the correction,
-and retry. Run `pnpm lint-staged` to check staged changes manually.
+Type `/help` to explore the CLI. To start a conversation, set the API key
+for your chosen provider before launching. You can copy `.env.example` to
+`.env` if you don't already have one. Keep keys out of chat and Git.
 
 ## Choose a provider and model
 
@@ -52,17 +48,17 @@ There is no automatic fallback.
 Grot sends requests directly to your selected provider without checking
 prices or account credits. Your provider may charge for usage.
 
-To use Gemini through Gateway, add these settings to your ignored `.env`
-alongside `AI_GATEWAY_API_KEY`.
+To use the direct Google model verified during testing, add these settings
+to your ignored `.env` alongside `GEMINI_API_KEY`.
 
 ```dotenv
-GROT_PROVIDER=gateway
-GROT_MODEL=google/gemini-2.5-flash
+GROT_PROVIDER=google
+GROT_MODEL=gemini-3.5-flash-lite
 ```
 
-Run `pnpm dev` to use the defaults. To override them at launch, run
-`pnpm dev --provider gateway --model google/gemini-2.5-flash`.
-The equivalent interactive command is `/model gateway google/gemini-2.5-flash`.
+Run `pnpm dev` to use the defaults. You can also select this model at launch
+with `pnpm dev --provider google --model gemini-3.5-flash-lite` or during a
+session with `/model google gemini-3.5-flash-lite`.
 
 The development script loads the project’s `.env`. Exported values take
 precedence. The compiled CLI uses the shell environment unless launched
@@ -79,9 +75,21 @@ show me an example?” to check that the second answer uses earlier context.
 | Control | Effect |
 | --- | --- |
 | `/help` | List commands. |
+| `/model` | Show the active provider and model. |
 | `/clear` | Forget the current conversation. |
 | `/exit` or `exit` | End the session. |
 | Ctrl+C during a reply | Interrupt generation and discard the incomplete turn. |
+
+## Pre-commit checks
+
+A normal `pnpm install` runs `prepare` to configure Husky for this clone.
+The local Git hooks path is `.husky/_`. Biome and lint-staged are local
+development dependencies.
+
+Before each commit, lint-staged runs Biome on staged files covered by
+`biome.json`. It stages formatting and safe fixes while preserving unstaged
+edits. If a check fails, resolve the reported issue, stage the correction,
+and retry. Run `pnpm lint-staged` to check staged changes manually.
 
 ## Development checks
 
@@ -92,21 +100,20 @@ because the SDK declarations conflict with the project compiler settings.
 
 esbuild resolves extensionless imports. To launch the compiled CLI, run
 `pnpm build` followed by `node dist/index.js`. Use `pnpm lint` to check code
-and `pnpm format` to format it. Both fetch Biome on first use.
+and `pnpm format` to format it. Both use the local Biome installation.
 
 ## Road to the first verified fix
 
 | Planned release | What you’ll be able to do |
 | --- | --- |
-| v0.1.0 | Ask about an error you paste into the terminal and follow up on the explanation. |
 | v0.2.0 | Ask Grot Code to find the relevant code and show which files it read. |
 | v0.3.0 | Review a proposed diff, decline or apply it, and undo the latest edit. |
 | v0.4.0 | Approve a specific test command and see whether it passed, failed, or was interrupted. |
 
 ## Project documents
 
-Start with the [v0.1.0 specification](docs/releases/v0.1.0.md) for the
-current implementation tasks and acceptance checks.
+See the [changelog](CHANGELOG.md) for version history and the
+[v0.1.0 specification](docs/releases/v0.1.0.md) for acceptance checks.
 
 - [Product requirements](docs/PRD.md) explain who Grot Code is for and what the MVP must do.
 - [Roadmap](docs/ROADMAP.md) lists release milestones and completion criteria.
