@@ -1,5 +1,5 @@
 import type { Interface } from "node:readline"
-import type { createAgent, TurnOutcome } from "../agent"
+import { type Agent, sendPrompt, type TurnOutcome } from "../agent"
 
 const endings = {
     completed: "\n",
@@ -8,7 +8,7 @@ const endings = {
 } satisfies Record<TurnOutcome["status"], string>
 
 export async function runTurn(
-    agent: ReturnType<typeof createAgent>,
+    agent: Agent,
     prompt: string,
     terminal: Interface,
     write: (text: string) => void,
@@ -18,12 +18,18 @@ export async function runTurn(
     terminal.on("SIGINT", cancel)
     process.on("SIGINT", cancel)
     try {
-        const result = await agent.turn(prompt, controller.signal, write)
-        if (result.status === "failed" && result.reason) {
-            write(`\n[${result.reason}]\n`)
+        const { agent: nextAgent, outcome } = await sendPrompt(
+            agent,
+            prompt,
+            controller.signal,
+            write,
+        )
+        if (outcome.status === "failed" && outcome.reason) {
+            write(`\n[${outcome.reason}]\n`)
         } else {
-            write(endings[result.status])
+            write(endings[outcome.status])
         }
+        return nextAgent
     } finally {
         terminal.off("SIGINT", cancel)
         process.off("SIGINT", cancel)

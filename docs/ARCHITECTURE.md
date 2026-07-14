@@ -35,12 +35,30 @@ database until a requirement justifies them.
 | --- | --- |
 | `src/index.ts` | Load configuration, construct the model, start the CLI, and close resources on exit. |
 | `src/configs/env.ts`, `src/configs/model.ts` | Validate credentials and validate the selected model ID. Return setup guidance without printing secret values. |
-| `src/cli.ts` | Read input, handle slash commands and Ctrl+C, render output, and control the prompt. |
+| `src/cli.ts`, `src/cli/chat.ts` | Switch between the picker and the chat prompt. Release the keyboard before switching. |
+| `src/cli/session.ts` | Return a new session when the selection or agent changes. |
+| `src/cli/handle-command.ts` | Handle local commands and return the session and a message for the CLI. |
+| `src/cli/menu-view.ts`, `src/cli/navigation.ts` | Render menus and share arrow-key navigation between command suggestions and the model picker. |
+| `src/cli/turn.ts` | Render streamed output and handle Ctrl+C during a reply. |
+| `src/agent/provider.ts`, `src/agent/model.ts` | Create the selected provider and translate SDK events into text and model metadata. |
 | `src/agent.ts` | Keep completed messages, request a streamed response, and report completion or failure. |
 
 The CLI passes input and an abort signal to the agent. The agent emits
 text chunks and a terminal outcome. It never reads from stdin or writes to
 stdout. Pass the model into the agent so tests can substitute a fake stream.
+
+### Following the state through the code
+
+- `createSession(connectModel)` stores the named function that connects to a provider.
+- `startConversation(session, selection)` creates an agent with empty history.
+- `sendPrompt(agent, prompt, signal, onText)` returns the next agent and the outcome.
+  Only a completed reply creates a new history. Failed or cancelled turns return
+  the same agent.
+- `withAgent(session, agent)` puts the result into the session for the next prompt.
+  The CLI keeps the latest session when switching between chat and the picker.
+
+The terminal and provider adapters handle I/O. The menu follows the same
+data flow. Each key goes through `updateMenu`, then the picker renders the result.
 
 ### One turn
 

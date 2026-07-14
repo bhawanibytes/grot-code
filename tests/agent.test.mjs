@@ -2,8 +2,7 @@ import assert from "node:assert/strict"
 import { getEventListeners } from "node:events"
 import { test } from "node:test"
 import { setImmediate } from "node:timers/promises"
-import { createAgent } from "../src/agent"
-
+import { createAgent, sendPrompt } from "../src/agent"
 import { answer, exchange, fakeModel } from "./helpers/model"
 
 test("streams immediately and keeps completed exchanges per session", async () => {
@@ -21,11 +20,14 @@ test("streams immediately and keeps completed exchanges per session", async () =
     await setImmediate()
     assert.deepEqual(first.chunks, ["Hello"])
     gate.resolve()
-    assert.deepEqual(await first.result, { status: "completed" })
+    const completed = await first.result
+    assert.deepEqual(completed.outcome, { status: "completed" })
     assert.deepEqual(first.chunks, ["Hello", " there"])
     assert.equal(getEventListeners(first.controller.signal, "abort").length, 0)
 
-    await send(agent, "Again", answer()).result
+    assert.deepEqual(agent.history, [])
+    assert.deepEqual(completed.agent.history, exchange)
+    await send(completed.agent, "Again", answer()).result
     assert.deepEqual(requests[1].messages, [...exchange, { role: "user", content: "Again" }])
     await send(createAgent(model), "New", answer()).result
     assert.deepEqual(requests[2].messages, [{ role: "user", content: "New" }])
@@ -36,14 +38,13 @@ test("skips pre-cancelled and overlapping requests", async () => {
     const agent = createAgent(model)
     const unexpected = () => assert.fail("unexpected chunk")
 
-    assert.deepEqual(await agent.turn("Skip", AbortSignal.abort(), unexpected), {
-        status: "cancelled",
-    })
+    const skipped = await sendPrompt(agent, "Skip", AbortSignal.abort(), unexpected)
+    assert.deepEqual(skipped.outcome, { status: "cancelled" })
     const first = send(agent, "Hi", answer())
     const signal = new AbortController().signal
-    assert.deepEqual(await agent.turn("Overlap", signal, unexpected), {
-        status: "failed",
-    })
-    assert.deepEqual(await first.result, { status: "completed" })
+    const overlap = await sendPrompt(agent, "Overlap", signal, unexpected)
+    assert.deepEqual(overlap.outcome, { status: "failed" })
+    const completed = await first.result
+    assert.deepEqual(completed.outcome, { status: "completed" })
     assert.equal(requests.length, 1)
 })

@@ -6,7 +6,7 @@
         "types": ["node"],
         "lib": ["ES2024"],
         "skipLibCheck": true,
-        "rootDir": "src",
+        "resolveJsonModule": true,
         "noEmit": true,
         "strict": true,
         "noUncheckedIndexedAccess": true,
@@ -19,5 +19,5 @@
         "verbatimModuleSyntax": true,
         "erasableSyntaxOnly": true
     },
-    "include": ["src/**/*.ts"]
+    "include": ["src/**/*.ts", "scripts/**/*.ts"]
 }

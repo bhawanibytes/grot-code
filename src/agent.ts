@@ -4,33 +4,54 @@ import type { Message, StreamModel, TurnOutcome } from "./agent/types"
 
 export type { Message, StreamModel, TurnOutcome } from "./agent/types"
 
-export function createAgent(model: StreamModel) {
-    const history: Message[] = []
-    let active = false
+export type Agent = {
+    readonly model: StreamModel
+    readonly history: readonly Message[]
+    readonly reportedModel: string | undefined
+}
 
-    async function turn(
-        prompt: string,
-        signal: AbortSignal,
-        onChunk: (text: string) => void,
-    ): Promise<TurnOutcome> {
-        if (signal.aborted) return { status: "cancelled" }
-        if (active) return { status: "failed" }
+export function createAgent(model: StreamModel): Agent {
+    return { model, history: [], reportedModel: undefined }
+}
 
-        active = true
-        try {
-            const user: Message = { role: "user", content: prompt }
-            const stream = model([...history, user], signal)
-            const reply = await streamReply(stream, signal, onChunk)
-            if (signal.aborted) return { status: "cancelled" }
-
-            history.push(user, { role: "assistant", content: reply })
-            return { status: "completed" }
-        } catch (error) {
-            return signal.aborted ? { status: "cancelled" } : failedTurn(error)
-        } finally {
-            active = false
-        }
+function completeTurn(
+    agent: Agent,
+    user: Message,
+    reply: { text: string; reportedModel: string | undefined },
+): Agent {
+    const assistant: Message = { role: "assistant", content: reply.text }
+    return {
+        ...agent,
+        history: [...agent.history, user, assistant],
+        reportedModel: reply.reportedModel,
     }
+}
 
-    return { turn }
+// Track in-flight requests separately from immutable conversation data.
+const pending = new WeakSet<Agent>()
+
+export async function sendPrompt(
+    agent: Agent,
+    prompt: string,
+    signal: AbortSignal,
+    onText: (text: string) => void,
+): Promise<{ agent: Agent; outcome: TurnOutcome }> {
+    if (signal.aborted) return { agent, outcome: { status: "cancelled" } }
+    if (pending.has(agent)) return { agent, outcome: { status: "failed" } }
+
+    pending.add(agent)
+    try {
+        const user: Message = { role: "user", content: prompt }
+        const stream = agent.model([...agent.history, user], signal)
+        const reply = await streamReply(stream, signal, onText)
+        signal.throwIfAborted()
+
+        const nextAgent = completeTurn(agent, user, reply)
+        return { agent: nextAgent, outcome: { status: "completed" } }
+    } catch (error) {
+        if (signal.aborted) return { agent, outcome: { status: "cancelled" } }
+        return { agent, outcome: failedTurn(error) }
+    } finally {
+        pending.delete(agent)
+    }
 }

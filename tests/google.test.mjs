@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { createAgent } from "../src/agent"
+import { createAgent, sendPrompt } from "../src/agent"
 import { selectModel } from "../src/agent/provider"
 
 test("Google selection uses the installed SDK without a network request", async () => {
@@ -23,7 +23,12 @@ test("a direct Google 404 identifies the API route and keeps credentials private
         },
     )
     const agent = createAgent(model)
-    const result = await agent.turn("hello", new AbortController().signal, () => {})
+    const { outcome: result } = await sendPrompt(
+        agent,
+        "hello",
+        new AbortController().signal,
+        () => {},
+    )
     assert.equal(requests.length, 1)
     assert.equal(requests[0].hostname, "generativelanguage.googleapis.com")
     assert.match(requests[0].pathname, /models\/test-model:streamGenerateContent$/)

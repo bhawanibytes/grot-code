@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createGateway } from "ai"
-import { createAgent } from "../src/agent"
+import { createAgent, sendPrompt } from "../src/agent"
 import { createStreamModel } from "../src/agent/model"
 import { selectModel } from "../src/agent/provider"
 
@@ -10,7 +10,12 @@ const modelId = "test/model"
 async function request(fetch) {
     const gateway = createGateway({ apiKey: "offline-only", fetch })
     const agent = createAgent(createStreamModel(gateway(modelId)))
-    const result = await agent.turn("Hi", new AbortController().signal, () => {})
+    const { outcome: result } = await sendPrompt(
+        agent,
+        "Hi",
+        new AbortController().signal,
+        () => {},
+    )
     assert.equal(result.status, "failed")
     assert.doesNotMatch(JSON.stringify(result), /private|offline-only/)
     return result.reason
@@ -44,7 +49,7 @@ test("gateway uses the requested model with only an API key", async () => {
         },
     )
     const agent = createAgent(stream)
-    const outcome = await agent.turn("Hi", new AbortController().signal, () => {})
+    const { outcome } = await sendPrompt(agent, "Hi", new AbortController().signal, () => {})
     assert.deepEqual(ids, ["google/gemini-2.5-flash"])
     assert.match(outcome.reason, /403/)
 })

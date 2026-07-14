@@ -1,3 +1,5 @@
+import { sendPrompt } from "../../src/agent"
+
 export function fakeModel() {
     const requests = []
     const streams = []
@@ -11,7 +13,7 @@ export function fakeModel() {
         streams.push(stream)
         const controller = new AbortController()
         const chunks = []
-        const result = agent.turn(prompt, controller.signal, (text) => {
+        const result = sendPrompt(agent, prompt, controller.signal, (text) => {
             chunks.push(text)
         })
         return { controller, chunks, result }

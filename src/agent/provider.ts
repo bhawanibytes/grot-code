@@ -6,22 +6,23 @@ import { loadKey } from "../configs/env"
 import type { Selection } from "../configs/model"
 import { createStreamModel } from "./model"
 
-export function selectModel(
-    { provider, model }: Selection,
-    env: NodeJS.ProcessEnv,
-    request = fetch,
-) {
-    const apiKey = loadKey(env, provider)
-    const options = { apiKey, fetch: request }
+type ProviderOptions = { apiKey: string; fetch: typeof fetch }
 
+function createLanguageModel({ provider, model }: Selection, options: ProviderOptions) {
     switch (provider) {
         case "gateway":
-            return createStreamModel(createGateway(options)(model))
+            return createGateway(options).languageModel(model)
         case "google":
-            return createStreamModel(createGoogleGenerativeAI(options)(model))
+            return createGoogleGenerativeAI(options).languageModel(model)
         case "openai":
-            return createStreamModel(createOpenAI(options)(model))
+            return createOpenAI(options).languageModel(model)
         case "anthropic":
-            return createStreamModel(createAnthropic(options)(model))
+            return createAnthropic(options).languageModel(model)
     }
+}
+
+export function selectModel(selection: Selection, env: NodeJS.ProcessEnv, request = fetch) {
+    const apiKey = loadKey(env, selection.provider)
+    const model = createLanguageModel(selection, { apiKey, fetch: request })
+    return createStreamModel(model)
 }

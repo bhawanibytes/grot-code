@@ -4,7 +4,6 @@ import { test } from "node:test"
 import { setImmediate } from "node:timers/promises"
 import { stripVTControlCharacters } from "node:util"
 import { runCli } from "../src/cli"
-
 import { createSession } from "../src/cli/session"
 
 function session(model, isTTY = false) {

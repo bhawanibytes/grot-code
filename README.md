@@ -21,10 +21,21 @@ for your chosen provider before launching. You can copy `.env.example` to
 
 ## Choose a provider and model
 
-Run `pnpm dev` and use `/model <provider> <model-id>`. Run `/model` by
-itself to see the active selection. A successful switch clears history
-before another provider can receive a prompt. No model is preselected
-unless you set a default.
+Run `pnpm dev` in a terminal. With no default model, Grot opens the picker
+at startup. Type `/model` during a conversation to open it again.
+
+1. Use ↑ and ↓ to highlight a provider, then press Enter.
+2. Choose a model the same way. Optionally type to narrow the list and
+   press Backspace to edit the filter.
+3. Press Esc or Ctrl+C at either step to cancel without changing the session.
+
+The build extracts model IDs from the installed AI SDK types. The picker
+works offline. Suggestions do not guarantee account access or free usage.
+For a model outside the list, use `/model <provider> <model-id>`.
+Piped input keeps the text commands and never opens a menu.
+
+Selecting the current provider and model keeps your conversation. Changing
+either starts a fresh conversation. Use `/clear` to reset it explicitly.
 
 All supported adapters are installed by `pnpm install`. Development startup
 and builds type-check the SDK imports. Only the selected provider needs a key.
@@ -72,13 +83,22 @@ Avoid pasting secrets. Clearing history cannot retract previously sent data.
 Ask “Why might a TypeScript function return undefined?” Then ask “Can you
 show me an example?” to check that the second answer uses earlier context.
 
+In an interactive terminal, type `/` to see commands. Keep typing to filter,
+use ↑ and ↓ to highlight a command, then press Enter to run it. Esc hides
+the suggestions and keeps your input.
+
 | Control | Effect |
 | --- | --- |
 | `/help` | List commands. |
-| `/model` | Show the active provider and model. |
+| `/model` | Open the picker with the current selection highlighted. |
+| `/model info` | Show the provider, requested ID and model reported by the last completed reply. |
 | `/clear` | Forget the current conversation. |
 | `/exit` or `exit` | End the session. |
 | Ctrl+C during a reply | Interrupt generation and discard the incomplete turn. |
+
+`/model info` runs locally. The reported ID comes from provider metadata and may
+differ from the requested ID. It shows `Unknown` before the first completed reply,
+after clearing or switching models, or when the reply lacks supported metadata.
 
 ## Pre-commit checks
 

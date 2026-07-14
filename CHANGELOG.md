@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Choose a provider and model with arrow keys and Enter at startup or with
+  `/model`. Type to filter the SDK suggestions, or press Esc to cancel.
+
+- Selecting the active provider and model again with `/model` now preserves
+  conversation history. Use `/clear` to reset it explicitly.
+
 ## 0.1.0 — Interactive conversation
 
 Grot Code's first CLI milestone lets developers discuss code and errors

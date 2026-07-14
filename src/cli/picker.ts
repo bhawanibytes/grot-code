@@ -1,0 +1,52 @@
+import { emitKeypressEvents, type Key } from "node:readline"
+import type { ReadStream, WriteStream } from "node:tty"
+import { createMenu, menuChoice, menuLines, updateMenu } from "./menu"
+import { erasePicker, renderPicker } from "./menu-view"
+import { isCancel, isEnter } from "./navigation"
+
+export function pick<T extends string>(
+    input: ReadStream,
+    output: WriteStream,
+    title: string,
+    options: readonly T[],
+    selected?: T,
+): Promise<T | undefined> {
+    let menu = createMenu(options, selected)
+    const wasRaw = input.isRaw
+    const height = Math.max(1, Math.min(8, (output.rows || 24) - 4))
+    let renderedLines = 0
+
+    return new Promise((resolve) => {
+        function finish(choice?: T) {
+            input.off("keypress", onKey)
+            input.off("end", cancel)
+            input.pause()
+            input.setRawMode(wasRaw)
+            erasePicker(output, renderedLines)
+            resolve(choice)
+        }
+
+        function cancel() {
+            finish()
+        }
+
+        function onKey(text: string, key: Key) {
+            if (isCancel(key)) return cancel()
+            if (isEnter(key)) {
+                const choice = menuChoice(menu)
+                if (choice) finish(choice)
+                return
+            }
+            menu = updateMenu(menu, key, text)
+            erasePicker(output, renderedLines)
+            renderedLines = renderPicker(output, title, menuLines(menu, height))
+        }
+
+        emitKeypressEvents(input)
+        input.setRawMode(true)
+        input.on("keypress", onKey)
+        input.once("end", cancel)
+        input.resume()
+        renderedLines = renderPicker(output, title, menuLines(menu, height))
+    })
+}

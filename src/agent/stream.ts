@@ -1,31 +1,39 @@
-async function collect(
-    stream: AsyncIterable<string>,
+import type { StreamChunk } from "./types"
+
+async function collectReply(
+    stream: AsyncIterable<StreamChunk>,
     signal: AbortSignal,
-    onChunk: (text: string) => void,
-): Promise<string> {
-    let reply = ""
+    onText: (text: string) => void,
+) {
+    let text = ""
+    let reportedModel: string | undefined
+
     for await (const chunk of stream) {
         signal.throwIfAborted()
-        onChunk(chunk)
-        reply += chunk
+        if (typeof chunk === "string") {
+            onText(chunk)
+            text += chunk
+        } else {
+            reportedModel = chunk.reportedModel
+        }
     }
-    return reply
+
+    return { text, reportedModel }
 }
 
 export async function streamReply(
-    stream: AsyncIterable<string>,
+    stream: AsyncIterable<StreamChunk>,
     signal: AbortSignal,
-    onChunk: (text: string) => void,
-): Promise<string> {
+    onText: (text: string) => void,
+) {
     signal.throwIfAborted()
-    // Release the caller even if the model is still waiting for a chunk.
+    // Ctrl+C must release the prompt even if the provider stops sending chunks.
     const cancelled = Promise.withResolvers<never>()
     const onAbort = () => cancelled.reject(signal.reason)
     signal.addEventListener("abort", onAbort, { once: true })
 
     try {
-        const reply = collect(stream, signal, onChunk)
-        return await Promise.race([reply, cancelled.promise])
+        return await Promise.race([collectReply(stream, signal, onText), cancelled.promise])
     } finally {
         signal.removeEventListener("abort", onAbort)
     }

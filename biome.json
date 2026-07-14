@@ -1,6 +1,6 @@
 {
     "files": {
-        "includes": ["src/**", "tests/**", "*.json"]
+        "includes": ["scripts/**", "src/**", "tests/**", "*.json"]
     },
     "formatter": {
         "enabled": true,
@@ -17,6 +17,6 @@
     },
     "linter": {
         "enabled": true,
-        "rules": { "recommended": true }
+        "rules": { "preset": "recommended" }
     }
 }
