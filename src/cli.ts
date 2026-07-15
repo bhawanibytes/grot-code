@@ -1,5 +1,6 @@
 import { ReadStream, WriteStream } from "node:tty"
-import { chat, type Terminal } from "./cli/chat"
+import { chat } from "./cli/chat"
+import type { Terminal } from "./cli/keyboard"
 import { modelLabel } from "./cli/model-info"
 import { pickModel } from "./cli/model-picker"
 import { type Session, startConversation, switchModel } from "./cli/session"

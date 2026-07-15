@@ -36,6 +36,7 @@ test("commands stay local and clear resets history", async () => {
     cli.input.end("  \n/help\nfirst\nsecond\n/clear\nnew\n/exit\nignored\n")
     await cli.done
     assert.match(cli.read(), /^Grot Code/)
+    assert.doesNotMatch(cli.read(), /Waiting for reply/)
     assert.match(cli.read(), /\/help.*\n\/clear.*\n\/exit/)
     const lengths = requests.map((messages) => messages.length)
     assert.deepEqual(lengths, [1, 3, 1])

@@ -1,0 +1,90 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { setImmediate } from "node:timers/promises"
+import { stripVTControlCharacters } from "node:util"
+import { interactiveChat } from "./helpers/interactive-chat"
+import { keys } from "./helpers/keys"
+
+const clearLine = "\x1b[2K"
+
+test("the first text replaces the spinner and busy keystrokes never reach readline", async () => {
+    const first = Promise.withResolvers()
+    const last = Promise.withResolvers()
+    const requests = []
+
+    async function* model(messages) {
+        requests.push(messages)
+        yield ""
+        await first.promise
+        yield "Hello"
+        await last.promise
+        yield " there"
+    }
+
+    const { input, read, done } = await interactiveChat(model)
+    input.write("hi\r")
+    await setImmediate()
+    assert.match(read(), /Waiting for reply/)
+    input.write("ignored\r")
+    input.write("/model\r")
+
+    first.resolve()
+    await setImmediate()
+    assert.ok(read().endsWith(`${clearLine}Hello`))
+    input.write("/clear\r")
+    input.write(keys.down + keys.enter)
+    last.resolve()
+    await setImmediate()
+
+    const reply = read().split(clearLine).at(-1)
+    assert.equal(stripVTControlCharacters(reply), "Hello there\n> ")
+    assert.doesNotMatch(read(), /ignored|\/clear|\/model/)
+    assert.equal(requests.length, 1)
+
+    input.write("/exit\r")
+    const result = await done
+    assert.equal(result.session.conversation.agent.history.length, 2)
+    assert.equal(input.isRaw, false)
+    assert.equal(input.listenerCount("data"), 0)
+})
+
+test("Ctrl+C while waiting clears the spinner and restores input", async () => {
+    const gate = Promise.withResolvers()
+    async function* model() {
+        await gate.promise
+        yield "late"
+    }
+
+    const { input, read, done } = await interactiveChat(model)
+    input.write("hi\r")
+    await setImmediate()
+    input.write(keys.ctrlC)
+    await setImmediate()
+    gate.resolve()
+    await setImmediate()
+    const after = read().split(clearLine).at(-1)
+    assert.equal(stripVTControlCharacters(after), "\n[Interrupted]\n> ")
+
+    input.write("/exit\r")
+    const result = await done
+    assert.equal(result.session.conversation.agent.history.length, 0)
+})
+
+test("a failure before any text clears the spinner and allows another turn", async () => {
+    async function* model(messages) {
+        if (messages[0].content === "fail") throw new Error("private")
+        yield "success"
+    }
+
+    const { input, read, done } = await interactiveChat(model)
+    input.write("fail\r")
+    await setImmediate()
+    assert.ok(read().includes(`${clearLine}\n[Request failed. Try again.]`))
+    assert.doesNotMatch(read(), /private/)
+
+    input.write("again\r")
+    await setImmediate()
+    assert.ok(read().includes(`${clearLine}success`))
+    input.write("/exit\r")
+    await done
+})

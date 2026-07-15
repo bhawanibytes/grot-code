@@ -87,6 +87,10 @@ In an interactive terminal, type `/` to see commands. Keep typing to filter,
 use ↑ and ↓ to highlight a command, then press Enter to run it. Esc hides
 the suggestions and keeps your input.
 
+While waiting for the first text, Grot Code displays a spinner. The terminal
+ignores typing until the reply finishes. Press Ctrl+C to interrupt it.
+Piped input runs in order without a spinner.
+
 | Control | Effect |
 | --- | --- |
 | `/help` | List commands. |

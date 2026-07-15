@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show a spinner until the first reply text arrives. Ignore typing during
+  interactive replies while keeping Ctrl+C available.
+
 - Choose a provider and model with arrow keys and Enter at startup or with
   `/model`. Type to filter the SDK suggestions, or press Esc to cancel.
 
