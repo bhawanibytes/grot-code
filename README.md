@@ -21,7 +21,7 @@ for your chosen provider before launching. You can copy `.env.example` to
 
 ## Choose a provider and model
 
-Run `pnpm dev` in a terminal. With no default model, Grot opens the picker
+Run `pnpm dev` in a terminal. With no saved or configured model, Grot opens the picker
 at startup. Type `/model` during a conversation to open it again.
 
 1. Use ↑ and ↓ to highlight a provider, then press Enter.
@@ -53,6 +53,21 @@ the Gemini API, which can expose different IDs from Vercel AI Gateway.
 For a Google 404, check the [Google model list](https://ai.google.dev/api/models)
 for a model supporting `generateContent` and use its ID without `models/`.
 There is no automatic fallback.
+
+### Remember the last selection
+
+Choosing a model in the picker or with `/model <provider> <model-id>` saves
+the provider and requested ID for future launches across projects. Grot
+stores just these two fields in `~/.config/grot-code/model.json`, or
+`$XDG_CONFIG_HOME/grot-code/model.json` when that directory is absolute.
+Each launch starts with empty history. API keys stay in the environment.
+
+Startup flags take priority over environment defaults, which take priority
+over the saved choice. Launch overrides leave the saved choice unchanged.
+A provider set on its own in `GROT_PROVIDER` must match the saved provider.
+If the file is invalid or the saved provider lacks a key, the interactive
+picker opens again. Use `/model` to change the choice or remove the file to
+forget it. `/clear` only clears the conversation.
 
 ### Set a default model
 

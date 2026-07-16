@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Remember the provider and model chosen with the picker or `/model` across
+  restarts. Startup flags and environment defaults still take priority.
+
 - Show a spinner until the first reply text arrives. Ignore typing during
   interactive replies while keeping Ctrl+C available.
 

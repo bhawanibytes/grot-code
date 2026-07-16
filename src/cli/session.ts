@@ -5,6 +5,8 @@ import { modelLabel } from "./model-info"
 
 type ConnectModel = (choice: Selection) => StreamModel | Promise<StreamModel>
 
+type RememberModel = (choice: Selection) => void
+
 type Conversation = {
     readonly selection: Selection
     readonly agent: Agent
@@ -12,11 +14,15 @@ type Conversation = {
 
 export type Session = {
     readonly connectModel: ConnectModel
+    readonly rememberModel: RememberModel
     readonly conversation?: Conversation
 }
 
-export function createSession(connectModel: ConnectModel): Session {
-    return { connectModel }
+export function createSession(
+    connectModel: ConnectModel,
+    rememberModel: RememberModel = () => undefined,
+): Session {
+    return { connectModel, rememberModel }
 }
 
 export async function startConversation(session: Session, selection: Selection): Promise<Session> {
@@ -38,10 +44,23 @@ export function clearHistory(session: Session): Session {
     return withAgent(session, createAgent(current.agent.model))
 }
 
+function rememberSelection(session: Session, choice: Selection, message: string) {
+    try {
+        session.rememberModel(choice)
+        return { session, message }
+    } catch {
+        return { session, message: `${message} Could not save the model for next time.` }
+    }
+}
+
 export async function switchModel(session: Session, provider: string, model: string) {
     const current = session.conversation?.selection
     if (current?.provider === provider && current.model === model) {
-        return { session, message: `Already using ${modelLabel(current)}. History kept.` }
+        return rememberSelection(
+            session,
+            current,
+            `Already using ${modelLabel(current)}. History kept.`,
+        )
     }
 
     try {
@@ -49,7 +68,7 @@ export async function switchModel(session: Session, provider: string, model: str
         const nextSession = await startConversation(session, selection)
         const label = modelLabel(selection)
         const message = current ? `Selected ${label}. History cleared.` : `Selected ${label}.`
-        return { session: nextSession, message }
+        return rememberSelection(nextSession, selection, message)
     } catch (error) {
         return { session, message: setupMessage(error) }
     }

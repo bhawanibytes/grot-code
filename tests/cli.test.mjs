@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { setImmediate } from "node:timers/promises"
 import { stripVTControlCharacters } from "node:util"
 import { runCli } from "../src/cli"
-import { createSession } from "../src/cli/session"
+import { createSession, startConversation } from "../src/cli/session"
 
 function session(model, isTTY = false) {
     const input = new PassThrough()
@@ -14,15 +14,15 @@ function session(model, isTTY = false) {
     output.on("data", (chunk) => {
         text += chunk
     })
-    const done = runCli(
-        createSession(async () => model),
-        input,
-        output,
-        {
+    async function start() {
+        const initial = createSession(() => model)
+        const selected = await startConversation(initial, {
             provider: "gateway",
             model: "test/model",
-        },
-    )
+        })
+        await runCli(selected, input, output)
+    }
+    const done = start()
     const read = () => stripVTControlCharacters(text).replaceAll("\r", "")
     return { input, done, read }
 }

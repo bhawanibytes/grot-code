@@ -3,16 +3,14 @@ import { chat } from "./cli/chat"
 import type { Terminal } from "./cli/keyboard"
 import { modelLabel } from "./cli/model-info"
 import { pickModel } from "./cli/model-picker"
-import { type Session, startConversation, switchModel } from "./cli/session"
-import type { Selection } from "./configs/model"
+import { type Session, switchModel } from "./cli/session"
 
 export async function runCli(
     initialSession: Session,
     input: NodeJS.ReadableStream = process.stdin,
     output: NodeJS.WritableStream = process.stdout,
-    initial?: Selection,
 ) {
-    let session = initial ? await startConversation(initialSession, initial) : initialSession
+    let session = initialSession
     output.write(
         `Grot Code — ${modelLabel(session.conversation?.selection)}\nType /help for commands.\n`,
     )
