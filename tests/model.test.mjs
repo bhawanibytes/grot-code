@@ -32,6 +32,8 @@ test("SDK forwards text chunks and completed turns", async () => {
         chunks.push(text),
     )
     assert.equal(result.status, "completed")
+    assert.deepEqual(result.usage, { inputTokens: 1, outputTokens: 2 })
+    assert.deepEqual(updated.history[1], { role: "assistant", content: "Hello!" })
     assert.deepEqual(chunks, ["Hello", "!"])
     await sendPrompt(updated, "Again", signal, () => {})
     const roles = model.doStreamCalls[1].prompt.map((message) => message.role)

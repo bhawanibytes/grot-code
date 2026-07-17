@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show input, output and total token counts plus elapsed time after each
+  completed interactive reply.
+
 - Remember the provider and model chosen with the picker or `/model` across
   restarts. Startup flags and environment defaults still take priority.
 

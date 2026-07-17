@@ -106,6 +106,17 @@ While waiting for the first text, Grot Code displays a spinner. The terminal
 ignores typing until the reply finishes. Press Ctrl+C to interrupt it.
 Piped input runs in order without a spinner.
 
+After each completed interactive reply, Grot shows per-request token usage
+and elapsed time, including the wait for the first text.
+
+```text
+Tokens  128 in · 32 out · 160 total  |  1.42 s
+```
+
+Input includes the conversation sent with that prompt. A `?` means the
+provider omitted a count. Grot shows a total only when both counts are
+available. The summary stays out of conversation history and piped output.
+
 | Control | Effect |
 | --- | --- |
 | `/help` | List commands. |

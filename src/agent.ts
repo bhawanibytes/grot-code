@@ -47,7 +47,10 @@ export async function sendPrompt(
         signal.throwIfAborted()
 
         const nextAgent = completeTurn(agent, user, reply)
-        return { agent: nextAgent, outcome: { status: "completed" } }
+        const outcome: TurnOutcome = reply.usage
+            ? { status: "completed", usage: reply.usage }
+            : { status: "completed" }
+        return { agent: nextAgent, outcome }
     } catch (error) {
         if (signal.aborted) return { agent, outcome: { status: "cancelled" } }
         return { agent, outcome: failedTurn(error) }

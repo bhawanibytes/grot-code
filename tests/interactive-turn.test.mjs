@@ -19,6 +19,7 @@ test("the first text replaces the spinner and busy keystrokes never reach readli
         yield "Hello"
         await last.promise
         yield " there"
+        yield { usage: { inputTokens: 20, outputTokens: 5 } }
     }
 
     const { input, read, done } = await interactiveChat(model)
@@ -37,7 +38,10 @@ test("the first text replaces the spinner and busy keystrokes never reach readli
     await setImmediate()
 
     const reply = read().split(clearLine).at(-1)
-    assert.equal(stripVTControlCharacters(reply), "Hello there\n> ")
+    assert.match(
+        stripVTControlCharacters(reply),
+        /^Hello there\nTokens {2}20 in · 5 out · 25 total {2}\| {2}\d+(?:\.\d+)? (?:ms|s)\n> $/,
+    )
     assert.doesNotMatch(read(), /ignored|\/clear|\/model/)
     assert.equal(requests.length, 1)
 
@@ -80,11 +84,11 @@ test("a failure before any text clears the spinner and allows another turn", asy
     input.write("fail\r")
     await setImmediate()
     assert.ok(read().includes(`${clearLine}\n[Request failed. Try again.]`))
-    assert.doesNotMatch(read(), /private/)
+    assert.doesNotMatch(read(), /private|Tokens|Token usage/)
 
     input.write("again\r")
     await setImmediate()
-    assert.ok(read().includes(`${clearLine}success`))
+    assert.ok(read().includes(`${clearLine}success\nToken usage unavailable`))
     input.write("/exit\r")
     await done
 })

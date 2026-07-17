@@ -1,4 +1,4 @@
-import type { StreamChunk } from "./types"
+import type { StreamChunk, TokenUsage } from "./types"
 
 async function collectReply(
     stream: AsyncIterable<StreamChunk>,
@@ -7,18 +7,21 @@ async function collectReply(
 ) {
     let text = ""
     let reportedModel: string | undefined
+    let usage: TokenUsage | undefined
 
     for await (const chunk of stream) {
         signal.throwIfAborted()
         if (typeof chunk === "string") {
             onText(chunk)
             text += chunk
+        } else if ("usage" in chunk) {
+            usage = chunk.usage
         } else {
             reportedModel = chunk.reportedModel
         }
     }
 
-    return { text, reportedModel }
+    return { text, reportedModel, usage }
 }
 
 export async function streamReply(

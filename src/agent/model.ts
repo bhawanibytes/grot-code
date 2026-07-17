@@ -27,9 +27,12 @@ export function createStreamModel(model: LanguageModel): StreamModel {
                     throw part.error
                 case "abort":
                     throw new Error("Generation interrupted")
-                case "finish":
+                case "finish": {
                     if (part.finishReason === "error") throw new Error("Generation failed")
+                    const { inputTokens, outputTokens } = part.totalUsage
+                    yield { usage: { inputTokens, outputTokens } }
                     break
+                }
             }
         }
 

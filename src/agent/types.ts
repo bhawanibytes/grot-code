@@ -3,7 +3,12 @@ export type Message = {
     readonly content: string
 }
 
-export type StreamChunk = string | { reportedModel: string }
+export type TokenUsage = {
+    readonly inputTokens: number | undefined
+    readonly outputTokens: number | undefined
+}
+
+export type StreamChunk = string | { reportedModel: string } | { usage: TokenUsage }
 
 export type StreamModel = (
     messages: readonly Message[],
@@ -11,4 +16,6 @@ export type StreamModel = (
 ) => AsyncIterable<StreamChunk>
 
 export type TurnOutcome =
-    { status: "completed" } | { status: "cancelled" } | { status: "failed"; reason?: string }
+    | { status: "completed"; usage?: TokenUsage }
+    | { status: "cancelled" }
+    | { status: "failed"; reason?: string }
