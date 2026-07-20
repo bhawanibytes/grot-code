@@ -91,3 +91,13 @@ test("shows a safe diagnostic and handles bare exit locally", async () => {
     assert.doesNotMatch(cli.read(), /private/)
     assert.equal(calls, 1)
 })
+
+test("piped output preserves original Markdown", async () => {
+    const markdown = "## Heading\n**bold**\n```ts\nconst n = 1\n```"
+    const cli = session(async function* () {
+        yield markdown
+    })
+    cli.input.end("hello\n/exit\n")
+    await cli.done
+    assert.ok(cli.read().includes(markdown))
+})

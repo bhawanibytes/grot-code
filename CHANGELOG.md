@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Format Markdown and highlight fenced code in interactive replies while
+  preserving the original text in history and piped output.
+
 - Show input, output and total token counts plus elapsed time after each
   completed interactive reply.
 

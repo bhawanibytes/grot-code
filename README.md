@@ -106,6 +106,13 @@ While waiting for the first text, Grot Code displays a spinner. The terminal
 ignores typing until the reply finishes. Press Ctrl+C to interrupt it.
 Piped input runs in order without a spinner.
 
+Interactive replies format headings, lists, quotes, emphasis, links, inline
+code and fenced code blocks. Add a language tag such as `ts`, `python` or
+`bash` to a fence for syntax highlighting. Untagged and unsupported languages
+stay plain. Formatting works one line at a time, so multiline syntax and
+Markdown tables may appear as plain text. Set `NO_COLOR=1` to disable colors.
+Conversation history and piped output retain the original Markdown.
+
 After each completed interactive reply, Grot shows per-request token usage
 and elapsed time, including the wait for the first text.
 

@@ -92,3 +92,29 @@ test("a failure before any text clears the spinner and allows another turn", asy
     input.write("/exit\r")
     await done
 })
+
+test("Markdown affects display only and a code fence never leaks into the next turn", async () => {
+    const requests = []
+    async function* model(messages) {
+        requests.push(messages)
+        if (messages.length === 1) {
+            yield "## Title\n```ts\n"
+            yield "const n = 1"
+        } else {
+            yield "**Next reply**"
+        }
+    }
+
+    const { input, read, done } = await interactiveChat(model)
+    input.write("first\r")
+    await setImmediate()
+    input.write("second\r")
+    await setImmediate()
+    input.write("/exit\r")
+    await done
+
+    const display = stripVTControlCharacters(read())
+    assert.match(display, /Title\n╭─ ts\n│ const n = 1\nToken usage/)
+    assert.match(display, /Next reply\nToken usage/)
+    assert.equal(requests[1][1].content, "## Title\n```ts\nconst n = 1")
+})
