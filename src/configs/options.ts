@@ -5,11 +5,13 @@ export function startup(args: string[], env: NodeJS.ProcessEnv) {
     const { values: flags } = parseArgs({
         args,
         options: {
+            version: { type: "boolean", short: "v" },
             model: { type: "string" },
             provider: { type: "string" },
         },
     })
 
+    if (flags.version) return "version"
     if (!flags.provider && !flags.model && !env.GROT_MODEL) {
         return undefined
     }

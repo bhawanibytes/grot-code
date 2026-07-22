@@ -1,6 +1,6 @@
 import type { InspectColor } from "node:util"
 import { common, createLowlight } from "lowlight"
-import type { Style } from "./style"
+import type { Style } from "../style"
 
 const highlighter = createLowlight(common)
 type CodeNode = ReturnType<typeof highlighter.highlight>["children"][number]

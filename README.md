@@ -2,7 +2,7 @@
 
 Grot Code is a TypeScript coding assistant for the terminal. Paste an error,
 ask what it means, and follow up while the conversation stays in memory.
-[Version 0.1.0](CHANGELOG.md) supports chat. File access, editing, and shell
+[Version 0.1.1](CHANGELOG.md) supports chat. File access, editing, and shell
 commands are planned.
 
 ## Quick start
@@ -18,6 +18,21 @@ pnpm dev
 Type `/help` to explore the CLI. To start a conversation, set the API key
 for your chosen provider before launching. You can copy `.env.example` to
 `.env` if you don't already have one. Keep keys out of chat and Git.
+
+The interactive startup screen shows the version, selected model and
+shortcuts. For example, a session with a configured model starts like this.
+
+```text
+╭────  Grot Code v0.1.1
+│  ─╮  google · gemini-3.8-flash
+╰───╯  /model change model   /help commands   /exit quit
+
+>
+```
+
+Use `/model info` to see the full model ID on a narrow terminal. To check
+the version without starting a chat, run `node dist/index.js --version`
+after building, or `grot -v` when the executable is on your path.
 
 ## Choose a provider and model
 

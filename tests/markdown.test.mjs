@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { stripVTControlCharacters } from "node:util"
 import { initialMarkdown, renderMarkdown } from "../src/cli/markdown/stream"
-import { color, plain } from "../src/cli/markdown/style"
+import { color, plain } from "../src/cli/style"
 
 function render(chunks, style = plain) {
     let state = initialMarkdown

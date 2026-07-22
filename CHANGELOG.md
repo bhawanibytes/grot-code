@@ -1,24 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — Terminal experience
 
-- Format Markdown and highlight fenced code in interactive replies while
-  preserving the original text in history and piped output.
+### Startup and model selection
 
-- Show input, output and total token counts plus elapsed time after each
-  completed interactive reply.
+- See the version, selected provider and model, and command shortcuts on
+  startup. Use `--version` or `-v` without setting an API key.
+- Choose a provider and model with arrow keys and Enter. Type to filter
+  SDK suggestions, or supply an ID with `/model <provider> <model-id>`.
+- Remember the provider and model across launches. Flags and environment
+  defaults take priority. Conversation history stays in memory.
+- Keep history when reselecting the current model. Use `/clear` to reset it.
+- Type `/` for command suggestions. Use `/model info` to compare the requested
+  model with the last model ID reported by the provider, when available.
 
-- Remember the provider and model chosen with the picker or `/model` across
-  restarts. Startup flags and environment defaults still take priority.
+### Replies
 
-- Show a spinner until the first reply text arrives. Ignore typing during
-  interactive replies while keeping Ctrl+C available.
+- Show a spinner while waiting. Ignore typing during interactive replies
+  while keeping Ctrl+C available.
+- Format Markdown and highlight fenced code in interactive replies. History
+  and piped output retain the original text.
+- Show elapsed time and available token usage after each completed
+  interactive reply.
 
-- Choose a provider and model with arrow keys and Enter at startup or with
-  `/model`. Type to filter the SDK suggestions, or press Esc to cancel.
+### Verification
 
-- Selecting the active provider and model again with `/model` now preserves
-  conversation history. Use `/clear` to reset it explicitly.
+The offline suite covers startup, model preferences, provider adapters,
+streaming, interruption and terminal rendering. Manual Linux checks covered
+the picker, narrow terminals, and startup with and without color. The scope
+remains [interactive conversation](docs/releases/v0.1.0.md).
 
 ## 0.1.0 — Interactive conversation
 

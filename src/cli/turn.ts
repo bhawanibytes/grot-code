@@ -3,8 +3,8 @@ import { type Agent, sendPrompt, type TurnOutcome } from "../agent"
 import type { Terminal } from "./keyboard"
 import { startLoading } from "./loading"
 import { initialMarkdown, renderMarkdown } from "./markdown/stream"
-import { color, plain } from "./markdown/style"
 import { replySummary } from "./reply-summary"
+import { color, plain } from "./style"
 
 function turnEnding(outcome: TurnOutcome, elapsedMs?: number) {
     switch (outcome.status) {

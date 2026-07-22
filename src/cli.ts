@@ -4,6 +4,8 @@ import type { Terminal } from "./cli/keyboard"
 import { modelLabel } from "./cli/model-info"
 import { pickModel } from "./cli/model-picker"
 import { type Session, switchModel } from "./cli/session"
+import { color, plain } from "./cli/style"
+import { welcome } from "./cli/welcome"
 
 export async function runCli(
     initialSession: Session,
@@ -11,14 +13,18 @@ export async function runCli(
     output: NodeJS.WritableStream = process.stdout,
 ) {
     let session = initialSession
-    output.write(
-        `Grot Code — ${modelLabel(session.conversation?.selection)}\nType /help for commands.\n`,
-    )
-
     const terminal: Terminal =
         input instanceof ReadStream && output instanceof WriteStream
             ? { interactive: true, input, output }
             : { interactive: false, input, output }
+
+    const selection = session.conversation?.selection
+    if (terminal.interactive) {
+        const style = terminal.output.hasColors() ? color : plain
+        output.write(welcome(selection, terminal.output.columns, style))
+    } else {
+        output.write(`Grot Code — ${modelLabel(selection)}\nType /help for commands.\n`)
+    }
 
     let showPicker = !session.conversation
     while (true) {

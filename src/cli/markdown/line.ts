@@ -1,6 +1,6 @@
+import type { Style } from "../style"
 import { highlightCode } from "./code"
 import { renderInline } from "./inline"
-import type { Style } from "./style"
 
 export type Fence = { readonly marker: string; readonly language: string }
 

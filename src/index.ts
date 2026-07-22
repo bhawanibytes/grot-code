@@ -2,6 +2,7 @@
 import { selectModel } from "./agent/provider"
 import { runCli } from "./cli"
 import { createSession, type Session, startConversation } from "./cli/session"
+import { version } from "./cli/welcome"
 import { setupMessage } from "./configs/error"
 import type { Selection } from "./configs/model"
 import { startup } from "./configs/options"
@@ -28,11 +29,20 @@ async function restoreModel(session: Session) {
     }
 }
 
-try {
+async function main() {
     const initial = startup(process.argv.slice(2), process.env)
+    if (initial === "version") {
+        console.log(version)
+        return
+    }
+
     const session = createSession(connectModel, rememberModel)
     const active = initial ? await startConversation(session, initial) : await restoreModel(session)
     await runCli(active)
+}
+
+try {
+    await main()
 } catch (error) {
     console.error(setupMessage(error))
     process.exitCode = 1

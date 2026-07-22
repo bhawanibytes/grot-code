@@ -1,5 +1,5 @@
 import { Lexer, type Token } from "marked"
-import type { Style } from "./style"
+import type { Style } from "../style"
 
 function renderChildren(token: Token, style: Style): string {
     if (!("tokens" in token) || !token.tokens) return token.raw

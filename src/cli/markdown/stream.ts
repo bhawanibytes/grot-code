@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from "node:util"
+import type { Style } from "../style"
 import { type Fence, renderLine } from "./line"
-import type { Style } from "./style"
 
 export type MarkdownState = {
     readonly pending: string
