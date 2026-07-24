@@ -1,4 +1,4 @@
-import { sendPrompt } from "../../src/agent"
+import { sendPrompt } from "@/modules/agent/agent"
 
 export function fakeModel() {
     const requests = []

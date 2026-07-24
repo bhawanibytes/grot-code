@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { configError } from "./error"
+import { configError } from "@/errors/config"
 import type { Provider } from "./model"
 
 const apiKeyVariables = {

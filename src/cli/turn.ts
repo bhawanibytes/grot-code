@@ -1,10 +1,11 @@
 import type { Interface } from "node:readline"
-import { type Agent, sendPrompt, type TurnOutcome } from "../agent"
-import type { Terminal } from "./keyboard"
-import { startLoading } from "./loading"
-import { initialMarkdown, renderMarkdown } from "./markdown/stream"
-import { replySummary } from "./reply-summary"
-import { color, plain } from "./style"
+import { sendPrompt } from "@/modules/agent/agent"
+import type { Agent, TurnOutcome } from "@/modules/agent/types"
+import { initialMarkdown, renderMarkdown } from "./render/markdown/stream"
+import { replySummary } from "./render/reply-summary"
+import type { Terminal } from "./terminal/keyboard"
+import { startLoading } from "./terminal/loading"
+import { color, plain } from "./terminal/style"
 
 function turnEnding(outcome: TurnOutcome, elapsedMs?: number) {
     switch (outcome.status) {

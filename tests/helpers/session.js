@@ -1,5 +1,5 @@
-import { sendPrompt } from "../../src/agent"
-import { withAgent } from "../../src/cli/session"
+import { sendPrompt } from "@/modules/agent/agent"
+import { withAgent } from "@/modules/session/session"
 
 export async function send(session, prompt) {
     const chunks = []

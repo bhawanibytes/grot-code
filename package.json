@@ -20,8 +20,8 @@
         "typecheck": "node scripts/model-catalog.ts && tsc --noEmit",
         "lint": "biome check .",
         "format": "biome format --write .",
-        "bundle:tests": "esbuild tests/*.test.mjs --bundle --platform=node --format=esm --packages=external --outdir=.test-dist",
-        "test": "pnpm build && pnpm bundle:tests && node --test .test-dist/*.test.js"
+        "bundle:tests": "esbuild \"tests/**/*.test.mjs\" --outbase=tests --bundle --platform=node --format=esm --packages=external --outdir=.test-dist/suites",
+        "test": "pnpm build && pnpm bundle:tests && node --test \".test-dist/suites/**/*.test.js\""
     },
     "lint-staged": {
         "**/*": "biome check --write --files-ignore-unknown=true --no-errors-on-unmatched"

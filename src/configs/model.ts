@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { configError } from "./error"
+import { configError } from "@/errors/config"
 
 export const providers = z.enum(["gateway", "google", "openai", "anthropic"])
 export type Provider = z.infer<typeof providers>

@@ -1,6 +1,7 @@
-import { handleCommand } from "./handle-command"
-import { openReader, type Terminal } from "./keyboard"
-import { type Session, withAgent } from "./session"
+import { withAgent } from "@/modules/session/session"
+import type { Session } from "@/modules/session/types"
+import { handleCommand } from "./commands/handler"
+import { openReader, type Terminal } from "./terminal/keyboard"
 import { runTurn } from "./turn"
 
 type ChatResult = { action: "exit" | "pick-model"; session: Session }

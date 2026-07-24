@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-import { selectModel } from "./agent/provider"
-import { runCli } from "./cli"
-import { createSession, type Session, startConversation } from "./cli/session"
-import { version } from "./cli/welcome"
-import { setupMessage } from "./configs/error"
-import type { Selection } from "./configs/model"
-import { startup } from "./configs/options"
-import { modelFile, readModel, saveModel } from "./configs/preferences"
+import { version } from "@/cli/render/welcome"
+import { runCli } from "@/cli/run"
+import type { Selection } from "@/configs/model"
+import { startup } from "@/configs/options"
+import { modelFile, readModel, saveModel } from "@/configs/preferences"
+import { setupMessage } from "@/errors/config"
+import { selectModel } from "@/lib/ai/provider"
+import { createSession, startConversation } from "@/modules/session/session"
+import type { Session } from "@/modules/session/types"
 
 function connectModel(choice: Selection) {
     return selectModel(choice, process.env)

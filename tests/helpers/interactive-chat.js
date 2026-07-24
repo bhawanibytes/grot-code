@@ -1,6 +1,6 @@
 import { PassThrough } from "node:stream"
-import { chat } from "../../src/cli/chat"
-import { createSession, startConversation } from "../../src/cli/session"
+import { chat } from "@/cli/chat"
+import { createSession, startConversation } from "@/modules/session/session"
 
 export async function interactiveChat(model) {
     const input = new PassThrough()
