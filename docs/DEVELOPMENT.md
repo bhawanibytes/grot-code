@@ -1,0 +1,164 @@
+# Working in the Grot Code codebase
+
+Start with [AGENTS.md](../AGENTS.md) for project rules and the
+[conversation specification](releases/v0.1.0.md) for acceptance checks.
+This guide covers the current v0.1.x implementation. Read the
+[architecture](ARCHITECTURE.md) for dependency direction and the
+[roadmap](ROADMAP.md) for work planned after chat.
+
+## Run it without a key
+
+Use Node.js 24 or later and pnpm. From the repository root, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node dist/index.js --version
+pnpm test
+```
+
+The test suite uses fake streams and mocked HTTP responses. For interactive
+development, `pnpm dev` builds the CLI and loads the optional local `.env`.
+See the [README](../README.md) for provider setup. Sending a real prompt
+shares it and the completed conversation with the selected provider.
+
+## Directory map
+
+| Location | Responsibility |
+| --- | --- |
+| [src/index.ts](../src/index.ts) | Read startup options, connect dependencies, restore a saved choice and start the CLI. |
+| [src/configs/](../src/configs/) | Validate credentials in `env.ts` and selections in `model.ts`. Resolve flags in `options.ts` and store only the provider and model in `preferences.ts`. |
+| [src/cli/](../src/cli/) | `run.ts` switches between picker and chat. `chat.ts` routes input. `turn.ts` manages one reply and Ctrl+C. |
+| [cli/commands/](../src/cli/commands/) | Define help and suggestions in `registry.ts`, handle local commands in `handler.ts` and complete typed prefixes in `suggestions.ts`. |
+| [cli/picker/](../src/cli/picker/) | Choose a provider and model, filter the list and move the highlighted row. |
+| [cli/terminal/](../src/cli/terminal/) | Own readline input, raw keyboard mode, the loading indicator and terminal styles. |
+| [cli/render/](../src/cli/render/) | Display the welcome screen, menus, model info and token counts. `markdown/` formats streaming replies and code blocks. |
+| [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
+| [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
+| [src/lib/ai/](../src/lib/ai/) | Construct provider clients in `provider.ts`, translate SDK events in `model.ts` and validate reported IDs in `metadata.ts`. |
+| [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
+| [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
+| [tests/](../tests/) | Group offline tests by behavior. Keep reusable fake models, terminal helpers and launch fixtures in `helpers/`. |
+
+The build creates `.generated/models.json`, `dist/` and, for tests,
+`.test-dist/`. Edit the inputs and rebuild. The catalog is a list of
+suggestions from the installed SDKs. It cannot confirm account access,
+pricing or availability.
+
+## Trace a request
+
+Start at [main](../src/index.ts). It passes two named functions,
+`connectModel` and `rememberModel`, to `createSession`. The first creates a
+stream adapter for the chosen provider. The second saves the selection.
+Tests can supply replacements for either function.
+
+### A prompt
+
+1. [runCli](../src/cli/run.ts) opens [chat](../src/cli/chat.ts). With a
+   model selected, an ordinary line goes to [runTurn](../src/cli/turn.ts).
+2. `runTurn` creates an abort controller and passes a text callback to
+   [sendPrompt](../src/modules/agent/agent.ts). The agent sends completed
+   history plus the new prompt to the injected model.
+3. [streamReply](../src/modules/agent/stream.ts) forwards text to the callback
+   and collects the original reply, usage and reported model ID. Interactive
+   Markdown formatting happens in the CLI. Piped output gets the original text.
+4. A completed turn returns a new agent with both messages. Cancellation or
+   failure returns the previous agent. `withAgent` updates the session.
+   The turn removes its listeners and chat restores the prompt.
+
+### A model change
+
+Typing `/model <provider> <id>` and selecting a model in the picker both call
+[chooseModel](../src/cli/commands/handler.ts). It passes the choice to
+[switchModel](../src/modules/session/selection.ts) and the typed result to
+[selectionMessage](../src/cli/render/model-info.ts).
+
+| Result | State after the command |
+| --- | --- |
+| `selected` | A new conversation starts with empty history. |
+| `unchanged` | The existing agent and history stay active. Saving the preference is retried. |
+| `failed` | The previous session stays active. The CLI shows a safe reason. |
+
+If a preference write fails, the model still works for this session. The
+CLI uses `saved` to show a warning. Startup uses `startConversation` directly
+so a one-off flag or environment value does not replace a saved preference.
+
+## Keep changes easy to follow
+
+- Write named functions with explicit inputs. Use readonly state and return
+  the next value. For example, [clearHistory](../src/modules/session/session.ts)
+  creates an empty agent for the current model and leaves prior snapshots intact.
+- Pass operations with side effects into the code that needs them. Keep
+  terminal access in the CLI, provider calls in the adapter and preference
+  writes in configuration. The agent and session never import the CLI or SDK.
+- Return a discriminated union when outcomes require different data.
+  Narrow on `status` before reading success or failure fields. Keep terminal
+  wording in the renderer. Never log raw provider responses or credentials.
+- Keep a helper near its caller until it has a distinct responsibility.
+  Share a function once the callers need the same behavior. For example,
+  command suggestions and the picker share [navigation](../src/cli/picker/navigation.ts).
+
+### Imports
+
+Use a short relative path within a directory and `@/` for imports across
+areas or from tests into source. Import directly from the defining file.
+For example, [agent.ts](../src/modules/agent/agent.ts) uses
+
+```ts
+import { failureReason } from "@/errors/provider"
+import { streamReply } from "./stream"
+import type { Agent, Message, StreamModel, TurnOutcome } from "./types"
+```
+
+Omit code extensions, including on type imports and re-exports. Keep the
+extension and import attribute for JSON. [tsconfig.json](../tsconfig.json)
+maps `@/*` to `src/*`. esbuild resolves it for the CLI and the tests.
+Node runs [model-catalog.ts](../scripts/model-catalog.ts) directly, so keep
+that script independent of the alias.
+
+## Where to make common changes
+
+**Add a slash command.** Register the name and description in
+[registry.ts](../src/cli/commands/registry.ts) so help and suggestions stay
+in sync. Handle the command in [handler.ts](../src/cli/commands/handler.ts).
+Only change the chat loop if the command needs to exit or hand the keyboard
+to another screen. Test that the command never sends a prompt to the model.
+
+**Add a provider.** Declare its SDK as a runtime dependency, add the
+provider and credential name under `src/configs/`, and construct the client
+in [provider.ts](../src/lib/ai/provider.ts). Add its model parameter type
+to [model-types.ts](../scripts/model-types.ts) for the picker. Use a mock
+request to check the chosen route and model ID. Update `.env.example` with
+an empty setting and document setup in the README.
+
+## Find the right test
+
+| Change | Start here |
+| --- | --- |
+| Turn history, partial replies, cancellation | [tests/agent/](../tests/agent/) and [interactive-turn.test.mjs](../tests/cli/interactive-turn.test.mjs) |
+| Model switching, clearing or failed connections | [tests/session/](../tests/session/) and [model-info.test.mjs](../tests/cli/model-info.test.mjs) |
+| Slash commands, picker, terminal output | [tests/cli/](../tests/cli/) |
+| Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
+| Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
+
+Add cases in `*.test.mjs` files. To exercise one file after editing the
+source, rebuild its bundle first. For example, run
+
+```sh
+pnpm build
+pnpm bundle:tests
+node --test .test-dist/suites/session/session.test.js
+```
+
+Before handoff, run `pnpm lint` and `pnpm test`. The latter runs type
+checking, builds the CLI and bundles the tests before running them. Update
+this guide and [AGENTS.md](../AGENTS.md) when moving a responsibility or
+changing a convention. Keep release-specific acceptance checks in the
+release document.
+
+## Planned workspace support
+
+The [v0.2.0 plan](ROADMAP.md) adds read-only exploration. When that work
+starts, put shared path and read limits in `src/modules/workspace/` and tool
+definitions in `src/modules/tools/`. Those directories are proposals. The
+current CLI has no repository tools.

@@ -165,12 +165,16 @@ and retry. Run `pnpm lint-staged` to check staged changes manually.
 
 ## Development checks
 
+Start with the [development guide](docs/DEVELOPMENT.md) for the directory
+map, import conventions, and examples of following a request through the code.
+
 Run `pnpm test` to type-check, build, and run the offline suite without a
 key. Run `pnpm typecheck` to check the source alone. TypeScript checks
 project code strictly and skips internal declaration checks for dependencies
 because the SDK declarations conflict with the project compiler settings.
 
-esbuild resolves extensionless imports. To launch the compiled CLI, run
+esbuild resolves extensionless imports and the `@/` alias for `src/`.
+To launch the compiled CLI, run
 `pnpm build` followed by `node dist/index.js`. Use `pnpm lint` to check code
 and `pnpm format` to format it. Both use the local Biome installation.
 

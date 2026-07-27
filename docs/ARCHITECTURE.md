@@ -1,18 +1,19 @@
 # Grot Code architecture
 
-This proposed design covers the [MVP requirements](PRD.md) through v0.4.0.
-The [roadmap](ROADMAP.md) defines when each capability ships. Build only the
-conversation path for v0.1.0.
+The conversation path describes the current v0.1.x code. The sections on
+tools, edits and commands describe planned work. See the [PRD](PRD.md) for
+requirements, the [roadmap](ROADMAP.md) for release order and the
+[development guide](DEVELOPMENT.md) for the source tree and test locations.
 
 ## System boundary
 
-One Node.js process owns the terminal, session, and local tools. The model
+One Node.js process owns the terminal and session. The model
 provider runs outside that process. A conversation sends prompts and history
 to the configured provider. Later releases can also send selected file
 contents and command output. Explain this before enabling repository access.
 
 ```text
-v0.1.0
+v0.1.x
 Terminal <-> CLI <-> Agent runtime <-> Vercel AI SDK <-> Model provider
                           |
 v0.2.0 onward             +-- Tool request
@@ -29,27 +30,38 @@ interaction, Zod for runtime validation, and Node.js built-ins for terminal
 I/O and tests. Keep session data in memory. Defer Eve, a server, and a
 database until a requirement justifies them.
 
-## v0.1.0 — Conversation path (FR-01, FR-02, FR-03, FR-04)
+## v0.1.x — Conversation path (FR-01, FR-02, FR-03, FR-04)
 
-| Proposed module | Owns |
-| --- | --- |
-| `src/index.ts` | Load configuration, construct the model, start the CLI, and close resources on exit. |
-| `src/configs/env.ts`, `src/configs/model.ts` | Validate credentials and validate the selected model ID. Return setup guidance without printing secret values. |
-| `src/cli.ts`, `src/cli/chat.ts` | Switch between the picker and the chat prompt. Release the keyboard before switching. |
-| `src/cli/session.ts` | Return a new session when the selection or agent changes. |
-| `src/cli/handle-command.ts` | Handle local commands and return the session and a message for the CLI. |
-| `src/cli/menu-view.ts`, `src/cli/navigation.ts` | Render menus and share arrow-key navigation between command suggestions and the model picker. |
-| `src/cli/turn.ts` | Render streamed output and handle Ctrl+C during a reply. |
-| `src/agent/provider.ts`, `src/agent/model.ts` | Create the selected provider and translate SDK events into text and model metadata. |
-| `src/agent.ts` | Keep completed messages, request a streamed response, and report completion or failure. |
+### Dependency direction
 
-The CLI passes input and an abort signal to the agent. The agent emits
-text chunks and a terminal outcome. It never reads from stdin or writes to
-stdout. Pass the model into the agent so tests can substitute a fake stream.
+Each arrow means the code on the left can import the code on the right.
+The diagram shows the main dependencies across directories.
+
+```text
+src/index.ts  →  cli, configs, modules/session, lib/ai, errors
+cli           →  modules/session, modules/agent, configs/model
+modules/session → modules/agent, configs/model, errors/config
+modules/agent →  errors/provider
+lib/ai        →  modules/agent/types (types only), configs, provider SDKs
+configs       →  errors/config
+```
+
+During a request the agent calls a model, but the agent never imports an
+SDK. It defines the [StreamModel contract](../src/modules/agent/types.ts).
+The [adapter](../src/lib/ai/model.ts) implements that contract, translating
+SDK events to text, usage and reported model IDs. The [entry point](../src/index.ts)
+passes the connection and preference functions to the session. The same
+agent can run against a fake stream in an offline test.
+
+The CLI owns presentation. A [model switch](../src/modules/session/selection.ts)
+returns a session and a status. The [renderer](../src/cli/render/model-info.ts)
+turns that result into terminal text. Both the picker and the typed command
+use this path. Configuration and provider errors go through the safe error
+functions before reaching terminal output.
 
 ### Following the state through the code
 
-- `createSession(connectModel)` stores the named function that connects to a provider.
+- `createSession(connectModel, rememberModel)` stores the two functions supplied at startup.
 - `startConversation(session, selection)` creates an agent with empty history.
 - `sendPrompt(agent, prompt, signal, onText)` returns the next agent and the outcome.
   Only a completed reply creates a new history. Failed or cancelled turns return
@@ -62,8 +74,9 @@ data flow. Each key goes through `updateMenu`, then the picker renders the resul
 
 ### One turn
 
-1. Validate configuration before opening the prompt. If configuration is
-   missing, name the missing setting and exit with a nonzero status.
+1. Validate an explicit startup choice and its key before opening the prompt.
+   A missing key for that choice produces a nonzero exit. With no explicit
+   choice, try the saved model. If it is unavailable, leave selection open.
 2. Handle `/help`, `/clear`, and `/exit` locally. Clearing removes history.
    Exiting closes the terminal and discards the session.
 3. For ordinary input, create a fresh abort controller. Send the completed
@@ -79,7 +92,7 @@ Use a discriminated union for turn outcomes (`completed`, `cancelled`, or
 `failed`). Handle all variants explicitly. Treat external data as unknown
 until validated and keep raw provider errors out of terminal output.
 
-## Adding tools
+## Planned tool support
 
 From v0.2.0, let the SDK manage repeated model calls. Register only tools
 available in the current release. Each tool validates its arguments and
@@ -146,6 +159,5 @@ limits, exit codes, and termination. The default suite needs no API key.
 
 | Decide before | Open question |
 | --- | --- |
-| v0.1.0 | Which model, credential setup, and operating systems will the first release support? |
 | v0.2.0 | What file, output, and step limits keep exploration useful and bounded? |
 | v0.4.0 | What timeout and output allowance should apply to a command? |

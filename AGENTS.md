@@ -9,16 +9,16 @@ AI SDK. These instructions apply to contributors working in this repository.
    scope and acceptance checks. Use the [PRD](docs/PRD.md) for requirements,
    the [architecture](docs/ARCHITECTURE.md) for module boundaries, and the
    [roadmap](docs/ROADMAP.md) for release order.
-2. Inspect the relevant files and existing changes. Preserve unrelated work.
+2. Use the [development guide](docs/DEVELOPMENT.md) to locate the code and tests.
+   Inspect the relevant files and existing changes. Preserve unrelated work.
 3. Complete one requested change with its tests and any necessary documentation.
    Leave later milestones for separate changes.
 
 ## Current scope
 
-The first release targets FR-01 through FR-04.
-The `grot` executable will stream conversations with one configured model
-and keep completed turns in memory. Keep workspace access, shell execution,
-and persistent sessions out of the v0.1.0 product.
+The v0.1.x conversation scope covers FR-01 through FR-04. The CLI can remember
+a provider and model. Completed turns stay in memory. Workspace access,
+shell execution and persistent conversations belong to later milestones.
 
 ## Implementation conventions
 
@@ -33,9 +33,12 @@ and persistent sessions out of the v0.1.0 product.
   modules and keep shared test helpers separate from test cases.
 - Use one pnpm package, Node.js, ESM, and strict TypeScript. Avoid explicit
   `any` and unchecked casts. Narrow `unknown` values at external boundaries.
-- Omit extensions on relative module imports and re-exports in source and
-  tests, including type imports. For example, use `./agent/stream`.
-  Keep explicit filenames for data files such as `package.json`.
+- Use named functions and readonly data. Pass dependencies into functions,
+  return updated state, and keep rendering out of the agent and session.
+- Use local paths such as `./stream` for nearby modules and `@/modules/agent/types`
+  across directories or from tests. Omit code extensions on imports and
+  re-exports, including type imports. Keep explicit data filenames such as
+  `package.json`. Scripts run directly by Node cannot rely on the alias.
 - Declare every supported provider SDK as a runtime dependency and use
   static imports so type checking catches missing packages and exports.
 - Validate configuration with Zod. Infer types from schemas where practical.
@@ -43,10 +46,15 @@ and persistent sessions out of the v0.1.0 product.
   Explain what a new dependency provides and update the lockfile with pnpm.
   Prefer compatible dependency ranges. Keep exact versions in the lockfile
   and omit version numbers from script commands unless required.
-- Keep terminal I/O in `src/cli.ts`. Handle `/help`, `/clear`, `/exit`, and
-  blank input locally. Allow one active turn at a time.
-- Keep session history in `src/agent.ts` and streaming in `src/agent/stream.ts`.
-  Accept a model and abort signal from the caller. Append the prompt and reply together on success.
+- Keep interactive terminal I/O in `src/cli/`. Handle commands and blank input
+  locally. Allow one active turn at a time.
+- Keep model selection in `src/modules/session/`, history in
+  `src/modules/agent/agent.ts` and streaming in `src/modules/agent/stream.ts`.
+  Accept a model and abort signal from the caller. Append the prompt and
+  reply together on success.
+- Keep runtime SDK imports in `src/lib/ai/`. The agent defines the stream
+  contract. Neither module under `src/modules/` should import the CLI or SDK
+  adapters. Map failures to safe messages in `src/errors/`.
 - On cancellation or failure, preserve earlier turns, ignore late chunks,
   remove turn listeners, and restore the prompt exactly once.
 - Keep runtime configuration in `src/configs/`. Validate environment variables
