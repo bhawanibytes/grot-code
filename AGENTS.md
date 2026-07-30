@@ -5,7 +5,7 @@ AI SDK. These instructions apply to contributors working in this repository.
 
 ## Start each task
 
-1. Read the [active release specification](docs/releases/v0.1.0.md) for
+1. Read the [active release specification](docs/releases/v0.2.0.md) for
    scope and acceptance checks. Use the [PRD](docs/PRD.md) for requirements,
    the [architecture](docs/ARCHITECTURE.md) for module boundaries, and the
    [roadmap](docs/ROADMAP.md) for release order.
@@ -16,9 +16,12 @@ AI SDK. These instructions apply to contributors working in this repository.
 
 ## Current scope
 
-The v0.1.x conversation scope covers FR-01 through FR-04. The CLI can remember
-a provider and model. Completed turns stay in memory. Workspace access,
-shell execution and persistent conversations belong to later milestones.
+The current v0.1.x CLI supports conversation. Keep the
+[conversation checks](docs/releases/v0.1.0.md) passing. The planned v0.2.0
+work covers read-only exploration (FR-05 and FR-06). Follow the sequence
+in the active specification. Keep tools disabled until disclosure, access
+checks and limits are in place. Defer edits, shell execution and persistent
+conversations to later releases.
 
 ## Implementation conventions
 

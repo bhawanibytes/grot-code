@@ -1,7 +1,8 @@
 # Working in the Grot Code codebase
 
 Start with [AGENTS.md](../AGENTS.md) for project rules and the
-[conversation specification](releases/v0.1.0.md) for acceptance checks.
+[v0.2.0 specification](releases/v0.2.0.md) for planned workspace changes.
+Preserve the [conversation checks](releases/v0.1.0.md).
 This guide covers the current v0.1.x implementation. Read the
 [architecture](ARCHITECTURE.md) for dependency direction and the
 [roadmap](ROADMAP.md) for work planned after chat.
@@ -158,7 +159,8 @@ release document.
 
 ## Planned workspace support
 
-The [v0.2.0 plan](ROADMAP.md) adds read-only exploration. When that work
-starts, put shared path and read limits in `src/modules/workspace/` and tool
-definitions in `src/modules/tools/`. Those directories are proposals. The
-current CLI has no repository tools.
+The [v0.2.0 specification](releases/v0.2.0.md) proposes read-only exploration.
+Keep limits in `src/configs/workspace.ts`, filesystem access and policy in
+`src/modules/workspace/`, and validated tool contracts in `src/modules/tools/`.
+Only `src/lib/ai/` should adapt these contracts to the SDK. Use temporary
+projects for tests. The current CLI has no repository tools.

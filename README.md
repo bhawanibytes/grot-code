@@ -193,5 +193,6 @@ See the [changelog](CHANGELOG.md) for version history and the
 
 - [Product requirements](docs/PRD.md) explain who Grot Code is for and what the MVP must do.
 - [Roadmap](docs/ROADMAP.md) lists release milestones and completion criteria.
+- [v0.2.0 specification](docs/releases/v0.2.0.md) describes planned read-only workspace access.
 - [Architecture](docs/ARCHITECTURE.md) describes streaming, session state, and tool permissions.
 - [Contributor instructions](AGENTS.md) cover coding conventions, testing, and handoff.

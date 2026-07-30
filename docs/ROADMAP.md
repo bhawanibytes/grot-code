@@ -36,8 +36,8 @@ Keep conversation history in memory and leave workspace tools disabled.
 ### v0.2.0 — Read-only exploration
 
 Build on the conversation loop with file listing, search, and reading.
-Before enabling access, explain which content may reach the model provider
-and choose limits for file size, tool output, and steps per request.
+The [release specification](releases/v0.2.0.md) proposes opt-in access,
+provider disclosure, initial limits and an implementation sequence.
 
 **Ready when**
 

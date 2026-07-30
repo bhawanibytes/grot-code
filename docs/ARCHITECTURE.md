@@ -107,11 +107,13 @@ terminal control characters in untrusted text.
 
 ### v0.2.0 — Read-only workspace (FR-05, FR-06)
 
-Capture the canonical launch directory once. Route listing, search, and
-reading through a shared workspace module so each applies the same rules.
+Follow the [v0.2.0 specification](releases/v0.2.0.md) for opt-in access,
+disclosure and turn limits. Capture the canonical launch directory once.
+Route listing, search and reading through a shared workspace module so each
+applies the same rules. Keep that module independent of the AI SDK.
 
-- Resolve paths and symlink targets before checking containment. Reject
-  paths outside the root and skip ignored or sensitive files such as `.env`.
+- Check containment and reject symlinks in any path component for v0.2.0.
+  Skip ignored or sensitive files such as `.env`.
 - Bound file reads and search results. Mark truncated results so the model
   can request a smaller range.
 - Show accessed paths and return workspace-relative paths with results
@@ -159,5 +161,5 @@ limits, exit codes, and termination. The default suite needs no API key.
 
 | Decide before | Open question |
 | --- | --- |
-| v0.2.0 | What file, output, and step limits keep exploration useful and bounded? |
+| v0.2.0 | Do the proposed limits allow the sample task to finish within budget? |
 | v0.4.0 | What timeout and output allowance should apply to a command? |
