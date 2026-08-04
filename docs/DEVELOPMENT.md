@@ -36,6 +36,7 @@ shares it and the completed conversation with the selected provider.
 | [cli/render/](../src/cli/render/) | Display the welcome screen, menus, model info and token counts. `markdown/` formats streaming replies and code blocks. |
 | [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
 | [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
+| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory and validate relative paths. This module is still disconnected from the CLI. |
 | [src/lib/ai/](../src/lib/ai/) | Construct provider clients in `provider.ts`, translate SDK events in `model.ts` and validate reported IDs in `metadata.ts`. |
 | [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
 | [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
@@ -141,6 +142,7 @@ an empty setting and document setup in the README.
 | Slash commands, picker, terminal output | [tests/cli/](../tests/cli/) |
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
+| Workspace root, path containment and file kinds | [tests/workspace/](../tests/workspace/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
 source, rebuild its bundle first. For example, run
@@ -157,9 +159,21 @@ this guide and [AGENTS.md](../AGENTS.md) when moving a responsibility or
 changing a convention. Keep release-specific acceptance checks in the
 release document.
 
-## Planned workspace support
+## Workspace support in development
 
-The [v0.2.0 specification](releases/v0.2.0.md) proposes read-only exploration.
+[createWorkspace](../src/modules/workspace/root.ts) takes a launch directory.
+It resolves any launch alias once and records the directory's device and inode.
+Pass the resulting workspace to [resolveWorkspacePath](../src/modules/workspace/paths.ts).
+Use `.` for the root and forward slashes for nested paths. The resolver rejects
+backslashes and colons to keep path syntax consistent across platforms.
+
+Each lookup checks the root's identity and inspects every component below it
+without following symlinks. A successful lookup returns a relative path and
+its kind. Missing, inaccessible and rejected paths return `undefined`.
+This result describes a point in time. Future readers must apply exclusions
+and recheck the target when opening it.
+
+The [v0.2.0 specification](releases/v0.2.0.md) tracks remaining work.
 Keep limits in `src/configs/workspace.ts`, filesystem access and policy in
 `src/modules/workspace/`, and validated tool contracts in `src/modules/tools/`.
 Only `src/lib/ai/` should adapt these contracts to the SDK. Use temporary

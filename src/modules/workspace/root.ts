@@ -1,0 +1,40 @@
+import { lstat, realpath } from "node:fs/promises"
+import { configError } from "@/errors/config"
+
+export type Workspace = {
+    readonly root: string
+    readonly device: bigint
+    readonly inode: bigint
+}
+
+async function inspectRoot(directory: string): Promise<Workspace | undefined> {
+    if (!directory) return
+
+    try {
+        const root = await realpath(directory)
+        const stats = await lstat(root, { bigint: true })
+        if (!stats.isDirectory()) return
+        return { root, device: stats.dev, inode: stats.ino }
+    } catch {
+        // Keep local paths and system errors out of setup diagnostics.
+        return undefined
+    }
+}
+
+export async function createWorkspace(directory: string): Promise<Workspace> {
+    const workspace = await inspectRoot(directory)
+    if (!workspace) {
+        throw configError("Cannot access the launch directory. Check its location and permissions.")
+    }
+    return workspace
+}
+
+// A directory can be replaced at the same path while the session is running.
+export async function isCurrentRoot(workspace: Workspace) {
+    const current = await inspectRoot(workspace.root)
+    return (
+        current?.root === workspace.root &&
+        current.device === workspace.device &&
+        current.inode === workspace.inode
+    )
+}
