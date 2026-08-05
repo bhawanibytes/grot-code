@@ -20,6 +20,9 @@ importers:
       ai:
         specifier: ^7.1.15
         version: 7.1.15(zod@4.6.7)
+      ignore:
+        specifier: ^7.0.18
+        version: 7.0.18
       lowlight:
         specifier: ^3.3.0
         version: 3.3.0
@@ -383,6 +386,10 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  ignore@7.0.18:
+    resolution: {integrity: sha512-bI/oTzsM5+A0ZoAToYlhqkGAsbmxf8P2umUxhZXW12h2OzBYmy5BqRITFzd7FIzbS7fK15X4t6JmyzXgzdel+g==}
+    engines: {node: '>= 4'}
+
   is-stream@2.0.1:
     resolution: {integrity: sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg==}
     engines: {node: '>=8'}
@@ -742,6 +749,8 @@ snapshots:
   human-signals@2.1.0: {}
 
   husky@9.1.7: {}
+
+  ignore@7.0.18: {}
 
   is-stream@2.0.1: {}
 

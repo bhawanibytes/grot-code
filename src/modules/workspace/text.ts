@@ -1,0 +1,61 @@
+import { type BigIntStats, constants } from "node:fs"
+import { type FileHandle, lstat, open, realpath } from "node:fs/promises"
+import { maxFileBytes } from "@/configs/workspace"
+
+export function isSmallRegularFile(stats: BigIntStats) {
+    return stats.isFile() && stats.size <= maxFileBytes
+}
+
+function sameFile(before: BigIntStats, after: BigIntStats) {
+    return (
+        after.isFile() &&
+        before.dev === after.dev &&
+        before.ino === after.ino &&
+        before.size === after.size &&
+        before.ctimeNs === after.ctimeNs
+    )
+}
+
+async function readBytes(file: FileHandle, size: number) {
+    // A growing file must never increase the amount we read.
+    const bytes = Buffer.alloc(size)
+    let offset = 0
+    while (offset < size) {
+        const result = await file.read(bytes, offset, size - offset, offset)
+        if (result.bytesRead === 0) return
+        offset += result.bytesRead
+    }
+    return bytes
+}
+
+function decodeText(bytes: Buffer) {
+    // Allow common text whitespace, but skip NULs and other binary control bytes.
+    if (bytes.some((byte) => byte < 32 && byte !== 9 && byte !== 10 && byte !== 13)) return
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+}
+
+export async function readBoundedText(file: FileHandle, expected: BigIntStats) {
+    if (!isSmallRegularFile(expected)) return
+    if (!sameFile(expected, await file.stat({ bigint: true }))) return
+    const bytes = await readBytes(file, Number(expected.size))
+    if (!bytes || !sameFile(expected, await file.stat({ bigint: true }))) return
+    return decodeText(bytes)
+}
+
+// Internal reader for both allowed source files and local ignore rules.
+export async function readCheckedText(target: string, expected: BigIntStats) {
+    if (!isSmallRegularFile(expected) || (await realpath(target)) !== target) return
+    if (!sameFile(expected, await lstat(target, { bigint: true }))) return
+
+    // Do not follow a swapped symlink or block on a FIFO at open time.
+    const file = await open(
+        target,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    )
+    try {
+        if ((await realpath(target)) !== target) return
+        return await readBoundedText(file, expected)
+    } finally {
+        await file.close()
+    }
+}

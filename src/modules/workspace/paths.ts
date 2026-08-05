@@ -1,6 +1,8 @@
 import { lstat, realpath } from "node:fs/promises"
-import { isAbsolute, join, relative, sep } from "node:path"
+import { isAbsolute, join } from "node:path"
+import { createIgnoreRules, isExcluded, loadDirectoryRules } from "./ignore"
 import { isCurrentRoot, type Workspace } from "./root"
+import { isSmallRegularFile, readCheckedText } from "./text"
 
 export type WorkspaceEntry = {
     readonly path: string
@@ -9,42 +11,76 @@ export type WorkspaceEntry = {
 
 function pathSegments(input: unknown) {
     if (typeof input !== "string" || !input || isAbsolute(input)) return
-    // Tool paths use forward slashes on every platform. Reject drive and stream names.
-    if (input.includes("\0") || input.includes("\\") || input.includes(":")) return
+    // Tool paths use forward slashes. A component cannot inject another ignore rule.
+    if (/[\\:\r\n\0]/.test(input)) return
 
     const segments = input.split("/")
-    if (segments.includes("..")) return
+    if (segments.includes("..") || segments.some(isExcluded)) return
     return segments
 }
 
-async function inspectPath(root: string, segments: string[]): Promise<WorkspaceEntry | undefined> {
-    let target = root
-    let kind: WorkspaceEntry["kind"] = "directory"
+async function inspectPath(root: string, segments: string[]) {
+    const rules = createIgnoreRules()
+    let directory = ""
+    if (!(await loadDirectoryRules(rules, root, directory))) return
 
-    for (const segment of segments) {
-        if (kind !== "directory") return
+    for (const [index, segment] of segments.entries()) {
         if (!segment || segment === ".") continue
 
-        target = join(target, segment)
-        const stats = await lstat(target)
-        if (stats.isFile()) kind = "file"
-        else if (!stats.isDirectory()) return
+        const path = directory ? `${directory}/${segment}` : segment
+        const target = join(root, path)
+        const stats = await lstat(target, { bigint: true })
+
+        if (stats.isFile()) {
+            if (index !== segments.length - 1) return
+            if (rules.ignores(path) || !isSmallRegularFile(stats)) return
+            return { kind: "file", path, stats } as const
+        }
+
+        // Check the parent before consulting any rules in the child directory.
+        if (!stats.isDirectory() || rules.ignores(`${path}/`)) return
+        if ((await realpath(target)) !== target) return
+        if (!(await loadDirectoryRules(rules, root, path))) return
+        directory = path
     }
 
-    // Reject a redirected parent even if the new target is still inside the workspace.
-    if ((await realpath(target)) !== target) return
-    const path = relative(root, target).split(sep).join("/") || "."
-    return { path, kind }
+    return { kind: "directory", path: directory || "." } as const
 }
 
-export async function resolveWorkspacePath(workspace: Workspace, input: unknown) {
+async function findEntry(workspace: Workspace, input: unknown) {
     const segments = pathSegments(input)
     if (!segments || !(await isCurrentRoot(workspace))) return
 
     try {
-        return await inspectPath(workspace.root, segments)
+        const entry = await inspectPath(workspace.root, segments)
+        if (!entry) return
+        const target = join(workspace.root, entry.path)
+        if ((await realpath(target)) !== target || !(await isCurrentRoot(workspace))) return
+        return entry
     } catch {
         // Missing, inaccessible and blocked paths all have the same public result.
+        return undefined
+    }
+}
+
+export async function resolveWorkspacePath(
+    workspace: Workspace,
+    input: unknown,
+): Promise<WorkspaceEntry | undefined> {
+    const entry = await findEntry(workspace, input)
+    if (entry) return { path: entry.path, kind: entry.kind }
+    return undefined
+}
+
+export async function readWorkspaceFile(workspace: Workspace, input: unknown) {
+    const entry = await findEntry(workspace, input)
+    if (entry?.kind !== "file") return
+
+    try {
+        const text = await readCheckedText(join(workspace.root, entry.path), entry.stats)
+        if (text === undefined || !(await isCurrentRoot(workspace))) return
+        return { path: entry.path, text }
+    } catch {
         return undefined
     }
 }

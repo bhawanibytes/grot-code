@@ -36,7 +36,7 @@ shares it and the completed conversation with the selected provider.
 | [cli/render/](../src/cli/render/) | Display the welcome screen, menus, model info and token counts. `markdown/` formats streaming replies and code blocks. |
 | [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
 | [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
-| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory and validate relative paths. This module is still disconnected from the CLI. |
+| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory, apply access rules and read bounded text. This module is still disconnected from the CLI. |
 | [src/lib/ai/](../src/lib/ai/) | Construct provider clients in `provider.ts`, translate SDK events in `model.ts` and validate reported IDs in `metadata.ts`. |
 | [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
 | [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
@@ -142,7 +142,7 @@ an empty setting and document setup in the README.
 | Slash commands, picker, terminal output | [tests/cli/](../tests/cli/) |
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
-| Workspace root, path containment and file kinds | [tests/workspace/](../tests/workspace/) |
+| Workspace paths, ignore rules and bounded reads | [tests/workspace/](../tests/workspace/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
 source, rebuild its bundle first. For example, run
@@ -165,13 +165,27 @@ release document.
 It resolves any launch alias once and records the directory's device and inode.
 Pass the resulting workspace to [resolveWorkspacePath](../src/modules/workspace/paths.ts).
 Use `.` for the root and forward slashes for nested paths. The resolver rejects
-backslashes and colons to keep path syntax consistent across platforms.
+backslashes, colons, NULs and line breaks.
 
 Each lookup checks the root's identity and inspects every component below it
 without following symlinks. A successful lookup returns a relative path and
 its kind. Missing, inaccessible and rejected paths return `undefined`.
-This result describes a point in time. Future readers must apply exclusions
-and recheck the target when opening it.
+This result describes a point in time. Use `readWorkspaceFile(workspace, path)`
+for contents. It repeats the policy checks and returns `{ path, text }` or
+`undefined`. An empty file returns an empty string in `text`.
+
+Both entry points apply the [workspace exclusions](../src/configs/workspace.ts)
+to every path component before checking project rules. The `ignore` package
+matches Git-style patterns and negation. [ignore.ts](../src/modules/workspace/ignore.ts)
+scopes nested patterns to their directory and checks parents before descending.
+A missing `.gitignore` adds no rules. An unsafe or unreadable one blocks its
+subtree. Ignore files stay local and cannot be returned as source text.
+
+[text.ts](../src/modules/workspace/text.ts) is internal to the workspace module.
+It checks file identity around opening and reading, limits reads to the
+original size up to 256 KiB, and rejects invalid UTF-8 and binary control
+bytes. It does not evaluate access policy. Keep tools on the two entry
+points in `paths.ts`.
 
 The [v0.2.0 specification](releases/v0.2.0.md) tracks remaining work.
 Keep limits in `src/configs/workspace.ts`, filesystem access and policy in
