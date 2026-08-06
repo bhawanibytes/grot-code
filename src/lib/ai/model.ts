@@ -10,8 +10,9 @@ export function createStreamModel(model: LanguageModel): StreamModel {
             abortSignal: signal,
             maxRetries: 0,
             include: { rawChunks: true },
-            // Handle errors below so the SDK never logs private provider details.
-            onError: () => undefined,
+            onError: () => {
+                // The stream handles errors below. Suppress the SDK's default logging.
+            },
         })
 
         let modelId: string | undefined

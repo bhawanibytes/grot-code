@@ -44,6 +44,10 @@ test("headings, quotes, lists, emphasis and links render across chunk boundaries
     assert.equal(stripVTControlCharacters(render([...markdown], color)), expected)
 })
 
+test("escaped punctuation and inline code stay literal across chunks", () => {
+    assert.equal(render(["\\*literal\\* and `", "**code**`"]), "*literal* and **code**")
+})
+
 test("fenced code is highlighted across split markers without parsing Markdown inside it", () => {
     const code = 'const label = "**literal**"'
     const source = ["```ts", code, "```", "**Done**"].join("\n")

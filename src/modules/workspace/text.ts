@@ -38,7 +38,8 @@ export async function readBoundedText(file: FileHandle, expected: BigIntStats) {
     if (!isSmallRegularFile(expected)) return
     if (!sameFile(expected, await file.stat({ bigint: true }))) return
     const bytes = await readBytes(file, Number(expected.size))
-    if (!bytes || !sameFile(expected, await file.stat({ bigint: true }))) return
+    if (!bytes) return
+    if (!sameFile(expected, await file.stat({ bigint: true }))) return
     return decodeText(bytes)
 }
 

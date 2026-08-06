@@ -38,6 +38,10 @@ conversations to later releases.
   `any` and unchecked casts. Narrow `unknown` values at external boundaries.
 - Use named functions and readonly data. Pass dependencies into functions,
   return updated state, and keep rendering out of the agent and session.
+- Follow the [TypeScript control flow guidance](docs/DEVELOPMENT.md#typescript-control-flow).
+  Use a bare `return` to exit early without a value. Omit redundant final
+  returns in void functions. Keep `noImplicitReturns` enabled and handle
+  every path in functions that return a value, including error paths.
 - Use local paths such as `./stream` for nearby modules and `@/modules/agent/types`
   across directories or from tests. Omit code extensions on imports and
   re-exports, including type imports. Keep explicit data filenames such as

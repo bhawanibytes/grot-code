@@ -17,6 +17,11 @@
     },
     "linter": {
         "enabled": true,
-        "rules": { "preset": "recommended" }
+        "rules": {
+            "preset": "recommended",
+            "complexity": {
+                "noUselessUndefined": "error"
+            }
+        }
     }
 }

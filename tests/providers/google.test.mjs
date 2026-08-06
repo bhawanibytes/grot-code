@@ -3,8 +3,8 @@ import { test } from "node:test"
 import { selectModel } from "@/lib/ai/provider"
 import { createAgent, sendPrompt } from "@/modules/agent/agent"
 
-test("Google selection uses the installed SDK without a network request", async () => {
-    const stream = await selectModel(
+test("Google selection uses the installed SDK without a network request", () => {
+    const stream = selectModel(
         { provider: "google", model: "test-model" },
         { GEMINI_API_KEY: "offline" },
     )

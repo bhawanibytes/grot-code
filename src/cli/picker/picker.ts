@@ -4,12 +4,16 @@ import { erasePicker, menuLines, renderPicker } from "@/cli/render/menu"
 import { createMenu, menuChoice, updateMenu } from "./menu"
 import { isCancel, isEnter } from "./navigation"
 
+type PickerOptions<T extends string> = {
+    readonly title: string
+    readonly options: readonly T[]
+    readonly selected: T | undefined
+}
+
 export function pick<T extends string>(
     input: ReadStream,
     output: WriteStream,
-    title: string,
-    options: readonly T[],
-    selected?: T,
+    { title, options, selected }: PickerOptions<T>,
 ): Promise<T | undefined> {
     let menu = createMenu(options, selected)
     const wasRaw = input.isRaw

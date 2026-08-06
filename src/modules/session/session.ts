@@ -5,7 +5,7 @@ import type { ConnectModel, RememberModel, Session } from "./types"
 
 export function createSession(
     connectModel: ConnectModel,
-    rememberModel: RememberModel = () => undefined,
+    rememberModel: RememberModel = () => {},
 ): Session {
     return { connectModel, rememberModel }
 }

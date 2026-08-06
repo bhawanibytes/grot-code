@@ -12,9 +12,7 @@ export function startup(args: string[], env: NodeJS.ProcessEnv) {
     })
 
     if (flags.version) return "version"
-    if (!flags.provider && !flags.model && !env.GROT_MODEL) {
-        return undefined
-    }
+    if (!(flags.provider || flags.model || env.GROT_MODEL)) return
 
     const provider = flags.provider ?? env.GROT_PROVIDER ?? "gateway"
     let model = flags.model

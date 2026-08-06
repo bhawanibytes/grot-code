@@ -1,5 +1,6 @@
 import { lstat, realpath } from "node:fs/promises"
 import { isAbsolute, join } from "node:path"
+import type { Ignore } from "ignore"
 import { createIgnoreRules, isExcluded, loadDirectoryRules } from "./ignore"
 import { isCurrentRoot, type Workspace } from "./root"
 import { isSmallRegularFile, readCheckedText } from "./text"
@@ -19,7 +20,23 @@ function pathSegments(input: unknown) {
     return segments
 }
 
-async function inspectPath(root: string, segments: string[]) {
+async function inspectChild(root: string, path: string, rules: Ignore) {
+    const target = join(root, path)
+    const stats = await lstat(target, { bigint: true })
+
+    if (stats.isFile()) {
+        if (rules.ignores(path) || !isSmallRegularFile(stats)) return
+        return { kind: "file", path, stats } as const
+    }
+
+    // Check the parent before consulting any rules in the child directory.
+    if (!stats.isDirectory() || rules.ignores(`${path}/`)) return
+    if ((await realpath(target)) !== target) return
+    if (!(await loadDirectoryRules(rules, root, path))) return
+    return { kind: "directory", path } as const
+}
+
+async function inspectPath(root: string, segments: readonly string[]) {
     const rules = createIgnoreRules()
     let directory = ""
     if (!(await loadDirectoryRules(rules, root, directory))) return
@@ -28,20 +45,13 @@ async function inspectPath(root: string, segments: string[]) {
         if (!segment || segment === ".") continue
 
         const path = directory ? `${directory}/${segment}` : segment
-        const target = join(root, path)
-        const stats = await lstat(target, { bigint: true })
-
-        if (stats.isFile()) {
+        const entry = await inspectChild(root, path, rules)
+        if (!entry) return
+        if (entry.kind === "file") {
             if (index !== segments.length - 1) return
-            if (rules.ignores(path) || !isSmallRegularFile(stats)) return
-            return { kind: "file", path, stats } as const
+            return entry
         }
-
-        // Check the parent before consulting any rules in the child directory.
-        if (!stats.isDirectory() || rules.ignores(`${path}/`)) return
-        if ((await realpath(target)) !== target) return
-        if (!(await loadDirectoryRules(rules, root, path))) return
-        directory = path
+        directory = entry.path
     }
 
     return { kind: "directory", path: directory || "." } as const
@@ -49,7 +59,8 @@ async function inspectPath(root: string, segments: string[]) {
 
 async function findEntry(workspace: Workspace, input: unknown) {
     const segments = pathSegments(input)
-    if (!segments || !(await isCurrentRoot(workspace))) return
+    if (!segments) return
+    if (!(await isCurrentRoot(workspace))) return
 
     try {
         const entry = await inspectPath(workspace.root, segments)
@@ -59,7 +70,7 @@ async function findEntry(workspace: Workspace, input: unknown) {
         return entry
     } catch {
         // Missing, inaccessible and blocked paths all have the same public result.
-        return undefined
+        return
     }
 }
 
@@ -68,8 +79,8 @@ export async function resolveWorkspacePath(
     input: unknown,
 ): Promise<WorkspaceEntry | undefined> {
     const entry = await findEntry(workspace, input)
-    if (entry) return { path: entry.path, kind: entry.kind }
-    return undefined
+    if (!entry) return
+    return { path: entry.path, kind: entry.kind }
 }
 
 export async function readWorkspaceFile(workspace: Workspace, input: unknown) {
@@ -81,6 +92,6 @@ export async function readWorkspaceFile(workspace: Workspace, input: unknown) {
         if (text === undefined || !(await isCurrentRoot(workspace))) return
         return { path: entry.path, text }
     } catch {
-        return undefined
+        return
     }
 }

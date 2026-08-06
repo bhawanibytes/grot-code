@@ -2,8 +2,10 @@ import { Lexer, type Token } from "marked"
 import type { Style } from "@/cli/terminal/style"
 
 function renderChildren(token: Token, style: Style): string {
-    if (!("tokens" in token) || !token.tokens) return token.raw
-    return token.tokens.map((part) => renderToken(part, style)).join("")
+    if ("tokens" in token && token.tokens) {
+        return token.tokens.map((part) => renderToken(part, style)).join("")
+    }
+    return token.raw
 }
 
 function renderToken(token: Token, style: Style): string {
@@ -15,11 +17,14 @@ function renderToken(token: Token, style: Style): string {
         case "del":
             return style("strikethrough", renderChildren(token, style))
         case "codespan":
-            return style("cyan", token.text)
-        case "escape":
-            return token.text
+        case "escape": {
+            const text: unknown = token.text
+            if (typeof text !== "string") return token.raw
+            return token.type === "codespan" ? style("cyan", text) : text
+        }
         case "link":
         case "image": {
+            if (typeof token.href !== "string") return token.raw
             const label = renderChildren(token, style)
             const url = style("underline", token.href)
             return label && label !== token.href ? `${label} (${url})` : url

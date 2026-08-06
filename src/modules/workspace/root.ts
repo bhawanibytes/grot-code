@@ -17,7 +17,7 @@ async function inspectRoot(directory: string): Promise<Workspace | undefined> {
         return { root, device: stats.dev, inode: stats.ino }
     } catch {
         // Keep local paths and system errors out of setup diagnostics.
-        return undefined
+        return
     }
 }
 

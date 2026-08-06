@@ -26,13 +26,13 @@ function renderNode(node: CodeNode, style: Style): string {
 
     const text = node.children.map((child) => renderNode(child, style)).join("")
     const classes = node.properties.className
-    const name = Array.isArray(classes) ? classes[0] : undefined
-    const format = typeof name === "string" ? colors[name] : undefined
+    if (!Array.isArray(classes) || typeof classes[0] !== "string") return text
+    const format = colors[classes[0]]
     return format ? style(format, text) : text
 }
 
 export function highlightCode(line: string, language: string, style: Style) {
-    if (!language || !highlighter.registered(language)) return line
+    if (!(language && highlighter.registered(language))) return line
     const tree = highlighter.highlight(language, line)
     return tree.children.map((node) => renderNode(node, style)).join("")
 }

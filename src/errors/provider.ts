@@ -9,17 +9,20 @@ const httpMessages: Partial<Record<number, string>> = {
     429: "Rate limit exceeded (429). Wait before retrying.",
 }
 
-function networkMessage(code: unknown) {
-    switch (code) {
-        case "ENOTFOUND":
-        case "EAI_AGAIN":
-            return "Cannot resolve the provider hostname. Check DNS or VPN settings."
-        case "ECONNRESET":
-        case "ECONNREFUSED":
-        case "ETIMEDOUT":
-            return "Cannot reach the provider. Check your connection or proxy."
-    }
-    return undefined
+const dnsFailure = "Cannot resolve the provider hostname. Check DNS or VPN settings."
+const connectionFailure = "Cannot reach the provider. Check your connection or proxy."
+
+const networkMessages = new Map([
+    ["ENOTFOUND", dnsFailure],
+    ["EAI_AGAIN", dnsFailure],
+    ["ECONNRESET", connectionFailure],
+    ["ECONNREFUSED", connectionFailure],
+    ["ETIMEDOUT", connectionFailure],
+])
+
+function networkMessage(error: object) {
+    if (!("code" in error) || typeof error.code !== "string") return
+    return networkMessages.get(error.code)
 }
 
 function httpMessage(error: object) {
@@ -45,13 +48,14 @@ function httpMessage(error: object) {
 export function failureReason(error: unknown) {
     const seen = new Set<object>()
     let reason: string | undefined
+    let current = error
 
     // A gateway 500 may wrap a more useful local DNS error.
-    while (error && typeof error === "object" && !seen.has(error)) {
-        seen.add(error)
-        const network = "code" in error ? networkMessage(error.code) : undefined
-        reason = network ?? httpMessage(error) ?? reason
-        error = "cause" in error ? error.cause : undefined
+    while (current && typeof current === "object" && !seen.has(current)) {
+        seen.add(current)
+        reason = networkMessage(current) ?? httpMessage(current) ?? reason
+        if (!("cause" in current)) break
+        current = current.cause
     }
     return reason
 }

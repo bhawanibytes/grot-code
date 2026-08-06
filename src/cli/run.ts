@@ -1,4 +1,5 @@
 import { ReadStream, WriteStream } from "node:tty"
+import type { Selection } from "@/configs/model"
 import type { Session } from "@/modules/session/types"
 import { chat } from "./chat"
 import { chooseModel } from "./commands/handler"
@@ -7,6 +8,17 @@ import { modelLabel } from "./render/model-info"
 import { welcome } from "./render/welcome"
 import type { Terminal } from "./terminal/keyboard"
 import { color, plain } from "./terminal/style"
+
+function showWelcome(terminal: Terminal, selection?: Selection) {
+    const { interactive, output } = terminal
+    if (!interactive) {
+        output.write(`Grot Code — ${modelLabel(selection)}\nType /help for commands.\n`)
+        return
+    }
+
+    const style = output.hasColors() ? color : plain
+    output.write(welcome(selection, output.columns, style))
+}
 
 export async function runCli(
     initialSession: Session,
@@ -19,13 +31,7 @@ export async function runCli(
             ? { interactive: true, input, output }
             : { interactive: false, input, output }
 
-    const selection = session.conversation?.selection
-    if (terminal.interactive) {
-        const style = terminal.output.hasColors() ? color : plain
-        output.write(welcome(selection, terminal.output.columns, style))
-    } else {
-        output.write(`Grot Code — ${modelLabel(selection)}\nType /help for commands.\n`)
-    }
+    showWelcome(terminal, session.conversation?.selection)
 
     let showPicker = !session.conversation
     while (true) {

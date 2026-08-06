@@ -6,6 +6,12 @@ import { runTurn } from "./turn"
 
 type ChatResult = { action: "exit" | "pick-model"; session: Session }
 
+async function runCommand(session: Session, line: string, terminal: Terminal) {
+    const result = await handleCommand(session, line)
+    if (result.message) terminal.output.write(`${result.message}\n`)
+    return result.session
+}
+
 export async function chat(initialSession: Session, terminal: Terminal): Promise<ChatResult> {
     let session = initialSession
     let responding = false
@@ -29,9 +35,7 @@ export async function chat(initialSession: Session, terminal: Terminal): Promise
                 responding = false
                 session = withAgent(session, agent)
             } else {
-                const result = await handleCommand(session, line)
-                session = result.session
-                if (result.message) terminal.output.write(`${result.message}\n`)
+                session = await runCommand(session, line, terminal)
             }
 
             if (!closed) reader.prompt()

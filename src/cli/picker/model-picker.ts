@@ -4,22 +4,18 @@ import models from "../../../.generated/models.json" with { type: "json" }
 import { pick } from "./picker"
 
 export async function pickModel(input: ReadStream, output: WriteStream, current?: Selection) {
-    const provider = await pick(
-        input,
-        output,
-        "Choose a provider",
-        providers.options,
-        current?.provider,
-    )
+    const provider = await pick(input, output, {
+        title: "Choose a provider",
+        options: providers.options,
+        selected: current?.provider,
+    })
     if (!provider) return
 
-    const selected = current?.provider === provider ? current.model : undefined
-    const model = await pick(
-        input,
-        output,
-        `Choose a model · ${provider}`,
-        models[provider],
-        selected,
-    )
-    return model ? { provider, model } : undefined
+    const model = await pick(input, output, {
+        title: `Choose a model · ${provider}`,
+        options: models[provider],
+        selected: current?.provider === provider ? current.model : undefined,
+    })
+    if (!model) return
+    return { provider, model }
 }

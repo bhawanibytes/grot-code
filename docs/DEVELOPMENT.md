@@ -100,6 +100,33 @@ so a one-off flag or environment value does not replace a saved preference.
   Share a function once the callers need the same behavior. For example,
   command suggestions and the picker share [navigation](../src/cli/picker/navigation.ts).
 
+### TypeScript control flow
+
+Use a guard when a function has no result for an input. Return the useful
+value directly on the normal path. For example, the provider error handler
+looks up known network codes and lets `Map.get` handle a missing entry.
+
+```ts
+function networkMessage(error: object) {
+    if (!("code" in error) || typeof error.code !== "string") return
+    return networkMessages.get(error.code)
+}
+```
+
+- In a function that only performs an action, let execution reach the end.
+  Use a bare `return` when it skips work.
+- When some paths return a value, [TypeScript](../tsconfig.json) checks
+  every path with `noImplicitReturns`. A bare `return` can be necessary in
+  a `catch` or a non-exhaustive `switch` even when the result type includes
+  `undefined`. Keep exhaustive switches on discriminated unions explicit.
+- Keep meaningful uses of `undefined`. For example, a missing token count
+  differs from zero. Preserve `return await` when a surrounding `catch`
+  must handle a rejection or `finally` must wait before releasing resources.
+- Run `pnpm lint` and `pnpm typecheck` together. Biome's
+  `noUselessUndefined` catches redundant values. Avoid applying
+  `noUselessReturn` automatically because it can remove exits required by
+  the compiler in a final `catch` block.
+
 ### Imports
 
 Use a short relative path within a directory and `@/` for imports across

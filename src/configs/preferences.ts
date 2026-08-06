@@ -20,7 +20,7 @@ export function readModel(file: string): Selection | undefined {
         return parseSelection(provider, model)
     } catch {
         // A missing, unreadable or invalid preference should leave the picker available.
-        return undefined
+        return
     }
 }
 
