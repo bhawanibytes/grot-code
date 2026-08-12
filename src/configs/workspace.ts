@@ -1,4 +1,7 @@
 export const maxFileBytes = 256 * 1024
+export const maxScannedEntries = 1_000
+export const maxListedEntries = 100
+export const maxResultBytes = 16 * 1024
 
 // Ignore files are local policy inputs. Never return them as project content.
 export const excludedNames: ReadonlySet<string> = new Set([

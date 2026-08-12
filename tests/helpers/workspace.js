@@ -1,7 +1,8 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix } from "node:path"
-import { resolveWorkspacePath } from "@/modules/workspace/paths"
+import { listFiles } from "@/modules/workspace/list-files"
 
 export async function temporaryProject(t) {
     const parent = await mkdtemp(join(tmpdir(), "grot-workspace-"))
@@ -24,14 +25,21 @@ export async function writeProjectFiles(root, files) {
     }
 }
 
-// Exercise directory discovery independently of guessed paths in direct reads.
+// The recursive fixtures are small enough for a complete listing at each level.
 export async function visibleFiles(workspace, directory = ".") {
+    const listing = await listFiles(workspace, directory)
+    assert.equal(listing?.truncated, false)
     const files = []
-    for (const name of await readdir(join(workspace.root, directory))) {
-        const entry = await resolveWorkspacePath(workspace, posix.join(directory, name))
-        if (!entry) continue
-        if (entry.kind === "file") files.push(entry.path)
-        else files.push(...(await visibleFiles(workspace, entry.path)))
+    for (const entry of listing.entries) {
+        const path = posix.join(directory, entry.name)
+        if (entry.kind === "file") files.push(path)
+        else files.push(...(await visibleFiles(workspace, path)))
     }
     return files.sort()
+}
+
+export async function createNamedFiles(root, count, prefix = "") {
+    const names = Array.from({ length: count }, (_, i) => `${prefix}${String(i).padStart(4, "0")}`)
+    for (const name of names) await writeFile(join(root, name), "")
+    return names
 }
