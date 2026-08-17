@@ -169,7 +169,7 @@ an empty setting and document setup in the README.
 | Slash commands, picker, terminal output | [tests/cli/](../tests/cli/) |
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
-| Workspace paths, ignore rules and bounded reads | [tests/workspace/](../tests/workspace/) |
+| Workspace paths, ignore rules, directory listings and numbered reads | [tests/workspace/](../tests/workspace/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
 source, rebuild its bundle first. For example, run
@@ -211,8 +211,31 @@ subtree. Ignore files stay local and cannot be returned as source text.
 [text.ts](../src/modules/workspace/text.ts) is internal to the workspace module.
 It checks file identity around opening and reading, limits reads to the
 original size up to 256 KiB, and rejects invalid UTF-8 and binary control
-bytes. It does not evaluate access policy. Keep tools on the two entry
-points in `paths.ts`.
+bytes. It does not evaluate access policy. Use
+[listFiles](../src/modules/workspace/list-files.ts) for directory listings
+and `readFile` for numbered excerpts.
+
+### Reading a range
+
+[readFile](../src/modules/workspace/read-file.ts) validates line numbers
+before accessing the workspace. Both bounds are one-based and inclusive.
+Omit the range to start at line 1 and read up to the response limits.
+
+```ts
+const page = await readFile(workspace, "src/index.ts", { startLine: 10, endLine: 25 })
+```
+
+An invalid range or unavailable file returns `undefined`. An empty file or
+a range past the end returns an empty `lines` array with both bounds set to
+`null`. Each returned line has its original `number` and `text`. Use
+`page.nextLine` on a truncated page to continue within the original range.
+Keep the original `endLine` when requesting another page.
+
+[read-result.ts](../src/modules/workspace/read-result.ts) counts the entire
+JSON result, including metadata and escaping. It returns whole lines when
+possible. If the first line alone is too long, `partial: true` marks its
+prefix. A subsequent read starts on the following line, so the omitted
+suffix is unavailable through the line-range API.
 
 The [v0.2.0 specification](releases/v0.2.0.md) tracks remaining work.
 Keep limits in `src/configs/workspace.ts`, filesystem access and policy in
