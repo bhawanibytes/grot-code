@@ -36,7 +36,7 @@ shares it and the completed conversation with the selected provider.
 | [cli/render/](../src/cli/render/) | Display the welcome screen, menus, model info and token counts. `markdown/` formats streaming replies and code blocks. |
 | [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
 | [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
-| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory, apply access rules and read bounded text. This module is still disconnected from the CLI. |
+| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory and enforce access rules for listing, reading and searching files. This module is still disconnected from the CLI. |
 | [src/lib/ai/](../src/lib/ai/) | Construct provider clients in `provider.ts`, translate SDK events in `model.ts` and validate reported IDs in `metadata.ts`. |
 | [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
 | [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
@@ -169,7 +169,7 @@ an empty setting and document setup in the README.
 | Slash commands, picker, terminal output | [tests/cli/](../tests/cli/) |
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
-| Workspace paths, ignore rules, directory listings and numbered reads | [tests/workspace/](../tests/workspace/) |
+| Workspace paths, ignore rules, directory listings, numbered reads and literal search | [tests/workspace/](../tests/workspace/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
 source, rebuild its bundle first. For example, run
@@ -212,8 +212,8 @@ subtree. Ignore files stay local and cannot be returned as source text.
 It checks file identity around opening and reading, limits reads to the
 original size up to 256 KiB, and rejects invalid UTF-8 and binary control
 bytes. It does not evaluate access policy. Use
-[listFiles](../src/modules/workspace/list-files.ts) for directory listings
-and `readFile` for numbered excerpts.
+[listFiles](../src/modules/workspace/list-files.ts) for directory listings,
+`readFile` for numbered excerpts and `searchFiles` for literal search.
 
 ### Reading a range
 
@@ -236,6 +236,28 @@ JSON result, including metadata and escaping. It returns whole lines when
 possible. If the first line alone is too long, `partial: true` marks its
 prefix. A subsequent read starts on the following line, so the omitted
 suffix is unavailable through the line-range API.
+
+### Searching a directory
+
+[searchFiles](../src/modules/workspace/search-files.ts) takes a nonempty,
+case-sensitive literal query. Omit the directory to search from the root.
+An invalid query or unavailable starting directory returns `undefined`.
+
+```ts
+const result = await searchFiles(workspace, "createSession", "src")
+```
+
+Search visits directories breadth-first and sorts names within each directory.
+It returns one `{ path, line, excerpt }` per matching line. The path is relative
+to the workspace root and line numbers start at 1. Excerpts show up to 160
+Unicode code points around the first occurrence. Use `readFile` for more context.
+
+Check `result.truncated` before interpreting an empty `matches` array. If a
+limit stopped the search, try a narrower directory. Search shares one scan
+and input budget across all directories. It uses the checked directory reader
+directly so the 100-entry display limit on `listFiles` cannot hide later hits.
+
+### Integration
 
 The [v0.2.0 specification](releases/v0.2.0.md) tracks remaining work.
 Keep limits in `src/configs/workspace.ts`, filesystem access and policy in

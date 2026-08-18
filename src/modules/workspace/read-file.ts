@@ -3,6 +3,7 @@ import { maxReadLines } from "@/configs/workspace"
 import { readWorkspaceFile } from "./paths"
 import { fitReadResult } from "./read-result"
 import type { Workspace } from "./root"
+import { sourceLines } from "./text"
 
 const lineNumber = z.int().positive()
 const lineRange = z
@@ -15,10 +16,7 @@ const lineRange = z
 type ReadRange = Readonly<z.input<typeof lineRange>>
 
 function selectLines(text: string, { startLine, endLine }: z.output<typeof lineRange>) {
-    const lines = text.split(/\r\n?|\n/)
-    // A final newline terminates the preceding line, including a blank one.
-    if (lines.at(-1) === "") lines.pop()
-
+    const lines = sourceLines(text)
     const last = Math.min(endLine ?? lines.length, lines.length)
     const offset = startLine - 1
     const stop = Math.min(last, offset + maxReadLines)

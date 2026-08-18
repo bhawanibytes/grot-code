@@ -10,18 +10,34 @@ function compareNames(left: Dirent, right: Dirent) {
     return left.name < right.name ? -1 : 1
 }
 
-async function scanDirectory(target: string) {
+export function createScanBudget() {
+    let remaining = maxScannedEntries
+
+    function countEntry() {
+        remaining--
+    }
+
+    return { countEntry, exhausted: () => remaining <= 0 }
+}
+
+async function scanDirectory(target: string, budget: ReturnType<typeof createScanBudget>) {
     const children: Dirent[] = []
     const directory = await opendir(target)
     for await (const child of directory) {
+        // Count hidden entries and scans discarded by the final directory checks.
+        budget.countEntry()
         children.push(child)
-        // Count every entry, even if policy will hide it from the final result.
-        if (children.length === maxScannedEntries) break
+        if (budget.exhausted()) break
     }
     return children.sort(compareNames)
 }
 
-export async function inspectDirectory(workspace: Workspace, input: unknown) {
+export async function inspectDirectory(
+    workspace: Workspace,
+    input: unknown,
+    budget = createScanBudget(),
+) {
+    if (budget.exhausted()) return
     const entry = await resolveWorkspacePath(workspace, input)
     if (entry?.kind !== "directory") return
 
@@ -30,7 +46,7 @@ export async function inspectDirectory(workspace: Workspace, input: unknown) {
         const before = await lstat(target, { bigint: true })
         if (!before.isDirectory() || (await realpath(target)) !== target) return
 
-        const children = await scanDirectory(target)
+        const children = await scanDirectory(target, budget)
         const after = await lstat(target, { bigint: true })
         if (
             before.dev !== after.dev ||

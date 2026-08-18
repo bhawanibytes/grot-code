@@ -1,4 +1,5 @@
 import { maxResultBytes } from "@/configs/workspace"
+import { jsonBytes } from "./result-size"
 
 type NumberedLine = {
     readonly number: number
@@ -26,10 +27,6 @@ function result(path: string, lines: readonly NumberedLine[], status: ReadStatus
         lines,
         ...status,
     }
-}
-
-function jsonBytes(value: unknown) {
-    return Buffer.byteLength(JSON.stringify(value))
 }
 
 function partialLine(path: string, line: NumberedLine, hasNext: boolean) {

@@ -20,8 +20,8 @@ function pathSegments(input: unknown) {
     return segments
 }
 
-async function inspectChild(root: string, path: string, rules: Ignore) {
-    const target = join(root, path)
+async function inspectChild(workspace: Workspace, path: string, rules: Ignore) {
+    const target = join(workspace.root, path)
     const stats = await lstat(target, { bigint: true })
 
     if (stats.isFile()) {
@@ -32,20 +32,20 @@ async function inspectChild(root: string, path: string, rules: Ignore) {
     // Check the parent before consulting any rules in the child directory.
     if (!stats.isDirectory() || rules.ignores(`${path}/`)) return
     if ((await realpath(target)) !== target) return
-    if (!(await loadDirectoryRules(rules, root, path))) return
+    if (!(await loadDirectoryRules(rules, workspace, path))) return
     return { kind: "directory", path } as const
 }
 
-async function inspectPath(root: string, segments: readonly string[]) {
+async function inspectPath(workspace: Workspace, segments: readonly string[]) {
     const rules = createIgnoreRules()
     let directory = ""
-    if (!(await loadDirectoryRules(rules, root, directory))) return
+    if (!(await loadDirectoryRules(rules, workspace, directory))) return
 
     for (const [index, segment] of segments.entries()) {
         if (!segment || segment === ".") continue
 
         const path = directory ? `${directory}/${segment}` : segment
-        const entry = await inspectChild(root, path, rules)
+        const entry = await inspectChild(workspace, path, rules)
         if (!entry) return
         if (entry.kind === "file") {
             if (index !== segments.length - 1) return
@@ -63,7 +63,7 @@ async function findEntry(workspace: Workspace, input: unknown) {
     if (!(await isCurrentRoot(workspace))) return
 
     try {
-        const entry = await inspectPath(workspace.root, segments)
+        const entry = await inspectPath(workspace, segments)
         if (!entry) return
         const target = join(workspace.root, entry.path)
         if ((await realpath(target)) !== target || !(await isCurrentRoot(workspace))) return
@@ -88,7 +88,8 @@ export async function readWorkspaceFile(workspace: Workspace, input: unknown) {
     if (entry?.kind !== "file") return
 
     try {
-        const text = await readCheckedText(join(workspace.root, entry.path), entry.stats)
+        const target = join(workspace.root, entry.path)
+        const text = await readCheckedText(target, entry.stats, workspace.reserveRead)
         if (text === undefined || !(await isCurrentRoot(workspace))) return
         return { path: entry.path, text }
     } catch {

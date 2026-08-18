@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises"
 import { join } from "node:path"
 import ignore, { type Ignore } from "ignore"
 import { excludedExtensions, excludedNames, excludedPrefixes } from "@/configs/workspace"
+import type { Workspace } from "./root"
 import { readCheckedText } from "./text"
 
 export function isExcluded(segment: string) {
@@ -41,12 +42,12 @@ async function ignoreFileStats(target: string) {
     }
 }
 
-export async function loadDirectoryRules(rules: Ignore, root: string, directory: string) {
-    const target = join(root, directory, ".gitignore")
+export async function loadDirectoryRules(rules: Ignore, workspace: Workspace, directory: string) {
+    const target = join(workspace.root, directory, ".gitignore")
     const stats = await ignoreFileStats(target)
     if (!stats) return true
 
-    const text = await readCheckedText(target, stats)
+    const text = await readCheckedText(target, stats, workspace.reserveRead)
     if (text === undefined) return false
     if (!directory) {
         rules.add(text)

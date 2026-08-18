@@ -3,6 +3,7 @@ import { posix } from "node:path"
 import { maxListedEntries, maxResultBytes, maxScannedEntries } from "@/configs/workspace"
 import { inspectDirectory } from "./directory"
 import { readWorkspaceFile, resolveWorkspacePath, type WorkspaceEntry } from "./paths"
+import { fitItems, jsonBytes } from "./result-size"
 import type { Workspace } from "./root"
 
 type ListedEntry = {
@@ -30,18 +31,10 @@ function fitResult(entries: readonly ListedEntry[], reason?: Limit): DirectoryLi
     const result: DirectoryListing = reason
         ? { entries, truncated: true, reason }
         : { entries, truncated: false }
-    if (Buffer.byteLength(JSON.stringify(result)) <= maxResultBytes) return result
+    if (jsonBytes(result) <= maxResultBytes) return result
 
-    const included: ListedEntry[] = []
-    const partial: DirectoryListing = { entries: included, truncated: true, reason: "byte-limit" }
-    // Reserve space for the JSON envelope and each comma before adding whole names.
-    let bytes = Buffer.byteLength(JSON.stringify(partial))
-    for (const entry of entries) {
-        bytes += Buffer.byteLength(JSON.stringify(entry)) + (included.length ? 1 : 0)
-        if (bytes > maxResultBytes) break
-        included.push(entry)
-    }
-    return partial
+    const partial = { entries: [], truncated: true, reason: "byte-limit" } as const
+    return { ...partial, entries: fitItems(entries, partial) }
 }
 
 export async function listFiles(workspace: Workspace, directory: unknown = ".") {

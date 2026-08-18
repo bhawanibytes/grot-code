@@ -5,6 +5,7 @@ export type Workspace = {
     readonly root: string
     readonly device: bigint
     readonly inode: bigint
+    readonly reserveRead?: (bytes: number) => boolean
 }
 
 async function inspectRoot(directory: string): Promise<Workspace | undefined> {

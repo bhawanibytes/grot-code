@@ -1,6 +1,14 @@
 import { type BigIntStats, constants } from "node:fs"
 import { type FileHandle, lstat, open, realpath } from "node:fs/promises"
 import { maxFileBytes } from "@/configs/workspace"
+import type { Workspace } from "./root"
+
+export function sourceLines(text: string) {
+    const lines = text.split(/\r\n?|\n/)
+    // A final newline terminates the preceding line, including a blank one.
+    if (lines.at(-1) === "") lines.pop()
+    return lines
+}
 
 export function isSmallRegularFile(stats: BigIntStats) {
     return stats.isFile() && stats.size <= maxFileBytes
@@ -44,9 +52,15 @@ export async function readBoundedText(file: FileHandle, expected: BigIntStats) {
 }
 
 // Internal reader for both allowed source files and local ignore rules.
-export async function readCheckedText(target: string, expected: BigIntStats) {
+export async function readCheckedText(
+    target: string,
+    expected: BigIntStats,
+    reserveRead?: Workspace["reserveRead"],
+) {
     if (!isSmallRegularFile(expected) || (await realpath(target)) !== target) return
     if (!sameFile(expected, await lstat(target, { bigint: true }))) return
+    // Charge the original byte count even if decoding or a later identity check fails.
+    if (reserveRead && !reserveRead(Number(expected.size))) return
 
     // Do not follow a swapped symlink or block on a FIFO at open time.
     const file = await open(
