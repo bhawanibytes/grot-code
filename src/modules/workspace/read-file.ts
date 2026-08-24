@@ -1,17 +1,10 @@
-import { z } from "zod"
+import type { z } from "zod"
 import { maxReadLines } from "@/configs/workspace"
+import { lineRange } from "./inputs"
 import { readWorkspaceFile } from "./paths"
 import { fitReadResult } from "./read-result"
 import type { Workspace } from "./root"
 import { sourceLines } from "./text"
-
-const lineNumber = z.int().positive()
-const lineRange = z
-    .strictObject({
-        startLine: lineNumber.default(1),
-        endLine: lineNumber.optional(),
-    })
-    .refine(({ startLine, endLine }) => endLine === undefined || endLine >= startLine)
 
 type ReadRange = Readonly<z.input<typeof lineRange>>
 

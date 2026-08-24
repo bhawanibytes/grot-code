@@ -1,7 +1,7 @@
 # Grot Code architecture
 
-The conversation path describes the current v0.1.x code. The sections on
-tools, edits and commands describe planned work. See the [PRD](PRD.md) for
+The conversation path describes the current v0.1.x code. Workspace tools
+run in offline tests. Edits and commands are planned. See the [PRD](PRD.md) for
 requirements, the [roadmap](ROADMAP.md) for release order and the
 [development guide](DEVELOPMENT.md) for the source tree and test locations.
 
@@ -92,7 +92,7 @@ Use a discriminated union for turn outcomes (`completed`, `cancelled`, or
 `failed`). Handle all variants explicitly. Treat external data as unknown
 until validated and keep raw provider errors out of terminal output.
 
-## Planned tool support
+## Tool support
 
 From v0.2.0, let the SDK manage repeated model calls. Register only tools
 available in the current release. Each tool validates its arguments and
@@ -106,6 +106,18 @@ Keep approval prompts visually separate from generated output and escape
 terminal control characters in untrusted text.
 
 ### v0.2.0 — Read-only workspace (FR-05, FR-06)
+
+The [offline harness](../tests/helpers/tool-model.js) supplies a fake model
+and a temporary workspace to exercise the SDK. The import direction is
+
+```text
+lib/ai/workspace → modules/tools → modules/workspace → configs/workspace
+```
+
+The [adapter](../src/lib/ai/workspace.ts) owns SDK registration and filters
+tool errors before the next model request. The [contracts](../src/modules/tools/workspace.ts)
+bind validated arguments to local operations. Only the workspace module
+decides which files the caller may access. The CLI has no path to this adapter.
 
 Follow the [v0.2.0 specification](releases/v0.2.0.md) for opt-in access,
 disclosure and turn limits. Capture the canonical launch directory once.

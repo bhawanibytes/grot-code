@@ -37,7 +37,8 @@ shares it and the completed conversation with the selected provider.
 | [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
 | [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
 | [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory and enforce access rules for listing, reading and searching files. This module is still disconnected from the CLI. |
-| [src/lib/ai/](../src/lib/ai/) | Construct provider clients in `provider.ts`, translate SDK events in `model.ts` and validate reported IDs in `metadata.ts`. |
+| [src/modules/tools/](../src/modules/tools/) | Define read-only tools, validate inputs and map unavailable results to a safe response. |
+| [src/lib/ai/](../src/lib/ai/) | Construct provider clients, translate SDK events and validate reported IDs. The offline harness uses `workspace.ts` to register tools. |
 | [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
 | [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
 | [tests/](../tests/) | Group offline tests by behavior. Keep reusable fake models, terminal helpers and launch fixtures in `helpers/`. |
@@ -170,6 +171,7 @@ an empty setting and document setup in the README.
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
 | Workspace paths, ignore rules, directory listings, numbered reads and literal search | [tests/workspace/](../tests/workspace/) |
+| Tool arguments, schemas and messages sent back to the model | [tests/tools/](../tests/tools/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
 source, rebuild its bundle first. For example, run
@@ -257,10 +259,24 @@ limit stopped the search, try a narrower directory. Search shares one scan
 and input budget across all directories. It uses the checked directory reader
 directly so the 100-entry display limit on `listFiles` cannot hide later hits.
 
-### Integration
+### Trace a workspace request offline
 
-The [v0.2.0 specification](releases/v0.2.0.md) tracks remaining work.
-Keep limits in `src/configs/workspace.ts`, filesystem access and policy in
-`src/modules/workspace/`, and validated tool contracts in `src/modules/tools/`.
-Only `src/lib/ai/` should adapt these contracts to the SDK. Use temporary
-projects for tests. The current CLI has no repository tools.
+The CLI still runs in chat-only mode. To follow a tool call, start with
+[runWorkspaceTurn](../tests/helpers/tool-model.js). It runs the SDK's
+`streamText` against a scripted model and records each provider request.
+
+1. [workspaceOptions](../src/lib/ai/workspace.ts) registers the three tools
+   and supplies instructions about untrusted text, citations and partial results.
+2. [createWorkspaceTools](../src/modules/tools/workspace.ts) binds each
+   operation to the supplied workspace. The [contracts](../src/modules/tools/contract.ts)
+   validate direct calls too. Reuse the [Zod schemas](../src/modules/workspace/inputs.ts)
+   for ranges and queries. Keep filesystem policy in `src/modules/workspace/`.
+3. The SDK passes successful results to the next request as JSON. Missing,
+   blocked and unreadable targets all return `{ error: "unavailable" }`.
+   The adapter replaces SDK error details with a generic message before
+   the next request because validation errors can include rejected input.
+
+Run `pnpm bundle:tests` and then `node --test .test-dist/suites/tools/*.test.js`
+to check the contracts and recorded requests. The script length only bounds
+the test. Follow the [v0.2.0 specification](releases/v0.2.0.md) for the CLI
+notice, activity reporting, turn limits and cancellation before enabling tools.

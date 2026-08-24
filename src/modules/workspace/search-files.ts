@@ -1,17 +1,12 @@
 import type { Dirent } from "node:fs"
 import { posix } from "node:path"
-import { z } from "zod"
 import { maxSearchBytes, maxSearchMatches } from "@/configs/workspace"
 import { createScanBudget, inspectDirectory } from "./directory"
+import { searchInput } from "./inputs"
 import { readWorkspaceFile } from "./paths"
 import type { Workspace } from "./root"
 import { matchingLines, type SearchMatch } from "./search-matches"
 import { searchResult } from "./search-result"
-
-const searchInput = z.object({
-    query: z.string().min(1),
-    directory: z.string().min(1),
-})
 
 function searchScope(workspace: Workspace) {
     let remaining = maxSearchBytes
@@ -60,7 +55,7 @@ async function searchFolderFiles(
     return searchResult(matches)
 }
 
-export async function searchFiles(workspace: Workspace, query: string, directory = ".") {
+export async function searchFiles(workspace: Workspace, query: string, directory?: string) {
     const input = searchInput.safeParse({ query, directory })
     if (!input.success) return
 
@@ -79,7 +74,7 @@ export async function searchFiles(workspace: Workspace, query: string, directory
             if (result.truncated) return result
             matches = result.matches
             directories.push(...folder.directories)
-        } else if (current === directory) {
+        } else if (current === input.data.directory) {
             return
         }
         if (budget.exhausted()) return searchResult(matches, "scan-limit")
