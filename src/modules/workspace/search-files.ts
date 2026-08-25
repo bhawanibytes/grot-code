@@ -43,7 +43,7 @@ async function searchFolderFiles(
 ) {
     const matches = [...previous]
     for (const path of files) {
-        const file = await readWorkspaceFile(scope.workspace, path)
+        const file = await readWorkspaceFile(scope.workspace, path, "search")
         if (scope.readBlocked()) return searchResult(matches, "input-limit")
         if (!file) continue
 

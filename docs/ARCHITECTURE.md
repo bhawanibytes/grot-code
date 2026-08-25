@@ -119,6 +119,12 @@ tool errors before the next model request. The [contracts](../src/modules/tools/
 bind validated arguments to local operations. Only the workspace module
 decides which files the caller may access. The CLI has no path to this adapter.
 
+The [CLI disclosure helper](../src/cli/workspace.ts) takes a workspace and
+returns a copy with an activity callback. The workspace reports each checked
+directory scan and accepted file read through that callback. The CLI formats
+the events for stderr. This keeps the local access trace independent of the
+model's response and covers searched files that produce no matches.
+
 Follow the [v0.2.0 specification](releases/v0.2.0.md) for opt-in access,
 disclosure and turn limits. Capture the canonical launch directory once.
 Route listing, search and reading through a shared workspace module so each

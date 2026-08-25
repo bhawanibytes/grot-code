@@ -171,6 +171,7 @@ an empty setting and document setup in the README.
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
 | Workspace paths, ignore rules, directory listings, numbered reads and literal search | [tests/workspace/](../tests/workspace/) |
+| Workspace notice, path escaping and access events | [workspace.test.mjs](../tests/cli/workspace.test.mjs) and [activity.test.mjs](../tests/workspace/activity.test.mjs) |
 | Tool arguments, schemas and messages sent back to the model | [tests/tools/](../tests/tools/) |
 
 Add cases in `*.test.mjs` files. To exercise one file after editing the
@@ -278,5 +279,25 @@ The CLI still runs in chat-only mode. To follow a tool call, start with
 
 Run `pnpm bundle:tests` and then `node --test .test-dist/suites/tools/*.test.js`
 to check the contracts and recorded requests. The script length only bounds
-the test. Follow the [v0.2.0 specification](releases/v0.2.0.md) for the CLI
-notice, activity reporting, turn limits and cancellation before enabling tools.
+the test. Follow the [v0.2.0 specification](releases/v0.2.0.md) for turn
+limits and cancellation before enabling tools in the CLI.
+
+### Workspace disclosure and activity
+
+The [CLI test](../tests/cli/workspace.test.mjs) calls
+[discloseWorkspace](../src/cli/workspace.ts) once before the first SDK
+request. It writes the canonical root and sharing notice to stderr, then
+returns a workspace with an `onActivity` callback. Pass that workspace to
+the tools so subsequent operations report their own access.
+
+| Event | When it appears |
+| --- | --- |
+| `list` | A directory scan passes its final checks, including during recursive search. |
+| `inspect` | Listing a directory reads a file to check that it contains valid text. |
+| `search` | Search reads an allowed text file, even when the query has no hits. |
+| `read` | A direct read accepts a file, including when the requested range is empty. |
+
+Each event carries only the action and normalized relative path. Keep these
+events separate from model text and tool results. The [renderer](../src/cli/render/workspace.ts)
+quotes paths and escapes terminal controls. Leave blocked paths, local
+ignore files, search queries and source text out of the trace.

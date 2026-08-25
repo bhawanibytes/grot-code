@@ -2,7 +2,7 @@ import { lstat, realpath } from "node:fs/promises"
 import { isAbsolute, join } from "node:path"
 import type { Ignore } from "ignore"
 import { createIgnoreRules, isExcluded, loadDirectoryRules } from "./ignore"
-import { isCurrentRoot, type Workspace } from "./root"
+import { type FileAction, isCurrentRoot, type Workspace } from "./root"
 import { isSmallRegularFile, readCheckedText } from "./text"
 
 export type WorkspaceEntry = {
@@ -83,16 +83,24 @@ export async function resolveWorkspacePath(
     return { path: entry.path, kind: entry.kind }
 }
 
-export async function readWorkspaceFile(workspace: Workspace, input: unknown) {
+export async function readWorkspaceFile(
+    workspace: Workspace,
+    input: unknown,
+    action: FileAction = "read",
+) {
     const entry = await findEntry(workspace, input)
     if (entry?.kind !== "file") return
 
+    let text: string | undefined
     try {
         const target = join(workspace.root, entry.path)
-        const text = await readCheckedText(target, entry.stats, workspace.reserveRead)
+        text = await readCheckedText(target, entry.stats, workspace.reserveRead)
         if (text === undefined || !(await isCurrentRoot(workspace))) return
-        return { path: entry.path, text }
     } catch {
         return
     }
+
+    // Only report accepted text files. A failed read may have a protected name.
+    workspace.onActivity?.({ action, path: entry.path })
+    return { path: entry.path, text }
 }

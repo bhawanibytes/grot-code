@@ -1,10 +1,18 @@
 import { lstat, realpath } from "node:fs/promises"
 import { configError } from "@/errors/config"
 
+export type FileAction = "inspect" | "search" | "read"
+
+export type WorkspaceActivity = {
+    readonly action: "list" | FileAction
+    readonly path: string
+}
+
 export type Workspace = {
     readonly root: string
     readonly device: bigint
     readonly inode: bigint
+    readonly onActivity?: (event: WorkspaceActivity) => void
     readonly reserveRead?: (bytes: number) => boolean
 }
 

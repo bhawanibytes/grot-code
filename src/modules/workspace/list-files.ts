@@ -24,7 +24,7 @@ async function visibleChild(workspace: Workspace, directory: string, child: Dire
         return entry?.kind === "directory"
     }
     // Apply the same binary and UTF-8 checks as a direct read. Discard the text.
-    return child.isFile() && Boolean(await readWorkspaceFile(workspace, path))
+    return child.isFile() && Boolean(await readWorkspaceFile(workspace, path, "inspect"))
 }
 
 function fitResult(entries: readonly ListedEntry[], reason?: Limit): DirectoryListing {

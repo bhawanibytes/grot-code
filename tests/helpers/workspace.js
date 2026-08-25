@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix } from "node:path"
 import { listFiles } from "@/modules/workspace/list-files"
+import { createWorkspace } from "@/modules/workspace/root"
 
 export async function temporaryProject(t) {
     const parent = await mkdtemp(join(tmpdir(), "grot-workspace-"))
@@ -15,6 +16,14 @@ export async function temporaryProject(t) {
     await writeFile(join(root, "src", "index.ts"), "export const answer = 42")
     await writeFile(join(sibling, "outside.txt"), "outside")
     return { root, sibling }
+}
+
+export async function tracedProject(t) {
+    const { root, sibling } = await temporaryProject(t)
+    const workspace = await createWorkspace(root)
+    const events = []
+    const onActivity = (event) => events.push(event)
+    return { root, sibling, events, workspace: { ...workspace, onActivity } }
 }
 
 export async function writeProjectFiles(root, files) {

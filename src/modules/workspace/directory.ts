@@ -41,12 +41,13 @@ export async function inspectDirectory(
     const entry = await resolveWorkspacePath(workspace, input)
     if (entry?.kind !== "directory") return
 
+    let children: Dirent[]
     try {
         const target = join(workspace.root, entry.path)
         const before = await lstat(target, { bigint: true })
         if (!before.isDirectory() || (await realpath(target)) !== target) return
 
-        const children = await scanDirectory(target, budget)
+        children = await scanDirectory(target, budget)
         const after = await lstat(target, { bigint: true })
         if (
             before.dev !== after.dev ||
@@ -56,9 +57,11 @@ export async function inspectDirectory(
             return
         }
         if (!(await resolveWorkspacePath(workspace, entry.path))) return
-        return { path: entry.path, children }
     } catch {
         // Treat vanished or unreadable directories like other unavailable paths.
         return
     }
+
+    workspace.onActivity?.({ action: "list", path: entry.path })
+    return { path: entry.path, children }
 }
