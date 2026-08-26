@@ -1,20 +1,33 @@
 import { type LanguageModel, streamText } from "ai"
-import type { StreamModel } from "@/modules/agent/types"
+import { workspaceFailure } from "@/errors/provider"
+import type { Message, StreamModel } from "@/modules/agent/types"
+import { createTurnBudget } from "@/modules/tools/budget"
+import type { Workspace } from "@/modules/workspace/root"
 import { reportedModel } from "./metadata"
+import { workspaceOptions } from "./workspace"
 
-export function createStreamModel(model: LanguageModel): StreamModel {
+function requestOptions(model: LanguageModel, messages: readonly Message[], signal: AbortSignal) {
+    return {
+        model,
+        messages: [...messages],
+        abortSignal: signal,
+        maxRetries: 0,
+        include: { rawChunks: true },
+        onError: () => {
+            // The stream handles errors below. Suppress the SDK's default logging.
+        },
+    }
+}
+
+export function createStreamModel(model: LanguageModel, workspace?: Workspace): StreamModel {
     return async function* streamResponse(messages, signal) {
-        const result = streamText({
-            model,
-            messages: [...messages],
-            abortSignal: signal,
-            maxRetries: 0,
-            include: { rawChunks: true },
-            onError: () => {
-                // The stream handles errors below. Suppress the SDK's default logging.
-            },
-        })
+        const options = requestOptions(model, messages, signal)
+        if (workspace) {
+            yield* workspaceReply(options, workspace)
+            return
+        }
 
+        const result = streamText(options)
         let modelId: string | undefined
         for await (const part of result.stream) {
             switch (part.type) {
@@ -38,5 +51,32 @@ export function createStreamModel(model: LanguageModel): StreamModel {
         }
 
         if (modelId) yield { reportedModel: modelId }
+    }
+}
+
+async function* workspaceReply(options: ReturnType<typeof requestOptions>, workspace: Workspace) {
+    const budget = createTurnBudget()
+    try {
+        const result = streamText({ ...options, ...workspaceOptions(workspace, budget) })
+        let modelId: string | undefined
+        for await (const part of result.stream) {
+            if (part.type === "error") throw part.error
+            if (part.type === "abort") throw new Error("Generation interrupted")
+            if (part.type === "start-step") modelId = undefined
+            if (part.type === "raw") modelId ??= reportedModel(part.rawValue)
+        }
+
+        // Intermediate steps can contain both prose and tool calls. Only publish the final answer.
+        const { text, finishReason, toolCalls } = await result.finalStep
+        if (finishReason !== "stop" || toolCalls.length || !text.trim()) {
+            throw new Error("Incomplete workspace reply")
+        }
+        const { inputTokens, outputTokens } = await result.totalUsage
+        yield text
+        yield { usage: { inputTokens, outputTokens } }
+        if (modelId) yield { reportedModel: modelId }
+    } catch (error) {
+        options.abortSignal.throwIfAborted()
+        throw workspaceFailure(error, budget.isFinalRequest())
     }
 }

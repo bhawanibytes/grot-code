@@ -1,8 +1,22 @@
-import { isStepCount, streamText } from "ai"
+import { streamText } from "ai"
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test"
+import { createStreamModel } from "@/lib/ai/model"
 import { workspaceOptions } from "@/lib/ai/workspace"
+import { createAgent, sendPrompt } from "@/modules/agent/agent"
 
-function response(parts, reason) {
+export function workspaceAgent(workspace, doStream) {
+    const model = new MockLanguageModelV4({ doStream })
+    const agent = createAgent(createStreamModel(model, workspace))
+    return { agent, requests: model.doStreamCalls }
+}
+
+export async function ask(agent, prompt, signal = new AbortController().signal) {
+    const chunks = []
+    const result = await sendPrompt(agent, prompt, signal, (chunk) => chunks.push(chunk))
+    return { ...result, chunks }
+}
+
+export function response(parts, reason) {
     const finish = {
         type: "finish",
         finishReason: { unified: reason },
@@ -11,17 +25,20 @@ function response(parts, reason) {
     return { stream: convertArrayToReadableStream([...parts, finish]) }
 }
 
-function requestTool({ toolName, input }, index) {
-    const call = {
+export function toolCall(toolName, input, id) {
+    return {
         type: "tool-call",
-        toolCallId: `call-${index}`,
+        toolCallId: `call-${id}`,
         toolName,
         input: JSON.stringify(input),
     }
-    return response([call], "tool-calls")
 }
 
-function answer(text) {
+export function requestTool({ toolName, input }, index) {
+    return response([toolCall(toolName, input, index)], "tool-calls")
+}
+
+export function answer(text) {
     return response(
         [
             { type: "text-start", id: "reply" },
@@ -39,7 +56,6 @@ export async function runWorkspaceTurn(workspace, calls, reply = "Done") {
         ...workspaceOptions(workspace),
         model,
         prompt: "Where does this project validate input?",
-        stopWhen: isStepCount(script.length),
         maxRetries: 0,
         onError: () => {
             // The text stream surfaces failures to the test without logging raw SDK errors.

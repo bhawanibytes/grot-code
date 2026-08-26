@@ -1,4 +1,6 @@
-import { type ModelMessage, type ToolModelMessage, tool } from "ai"
+import { isStepCount, type ModelMessage, type ToolModelMessage, tool } from "ai"
+import { maxModelRequests } from "@/configs/workspace"
+import { createTurnBudget } from "@/modules/tools/budget"
 import { createWorkspaceTools } from "@/modules/tools/workspace"
 import type { Workspace } from "@/modules/workspace/root"
 
@@ -25,19 +27,37 @@ function safeMessage(message: ModelMessage): ModelMessage {
     return { ...message, content: message.content.map(safeToolOutput) }
 }
 
-function prepareStep({ messages }: { messages: readonly ModelMessage[] }) {
-    return { messages: messages.map(safeMessage) }
-}
+type Step = { stepNumber: number; messages: readonly ModelMessage[] }
 
-export function workspaceOptions(workspace: Workspace) {
+export function workspaceOptions(workspace: Workspace, budget = createTurnBudget()) {
     const { listFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
+
+    function prepareStep({ stepNumber, messages }: Step) {
+        const safe = messages.map(safeMessage)
+        if (!budget.beginRequest(stepNumber)) return { messages: safe }
+        return {
+            messages: safe,
+            activeTools: [],
+            toolChoice: "none" as const,
+            instructions: `${instructions} The workspace limit is reached. Answer from existing evidence.`,
+        }
+    }
+
+    // The SDK skips execute for malformed inputs and unknown tools.
+    async function repairToolCall() {
+        budget.reserveCall()
+        return null
+    }
+
     return {
         instructions,
         prepareStep,
+        repairToolCall,
+        stopWhen: [isStepCount(maxModelRequests), budget.isFinalRequest],
         tools: {
-            listFiles: tool(listFiles),
-            searchFiles: tool(searchFiles),
-            readFile: tool(readFile),
+            listFiles: tool({ ...listFiles, execute: budget.limit(listFiles.execute) }),
+            searchFiles: tool({ ...searchFiles, execute: budget.limit(searchFiles.execute) }),
+            readFile: tool({ ...readFile, execute: budget.limit(readFile.execute) }),
         },
     }
 }
