@@ -20,10 +20,16 @@ export function createScanBudget() {
     return { countEntry, exhausted: () => remaining <= 0 }
 }
 
-async function scanDirectory(target: string, budget: ReturnType<typeof createScanBudget>) {
+async function scanDirectory(
+    target: string,
+    budget: ReturnType<typeof createScanBudget>,
+    signal?: AbortSignal,
+) {
+    signal?.throwIfAborted()
     const children: Dirent[] = []
     const directory = await opendir(target)
     for await (const child of directory) {
+        signal?.throwIfAborted()
         // Count hidden entries and scans discarded by the final directory checks.
         budget.countEntry()
         children.push(child)
@@ -47,7 +53,7 @@ export async function inspectDirectory(
         const before = await lstat(target, { bigint: true })
         if (!before.isDirectory() || (await realpath(target)) !== target) return
 
-        children = await scanDirectory(target, budget)
+        children = await scanDirectory(target, budget, workspace.signal)
         const after = await lstat(target, { bigint: true })
         if (
             before.dev !== after.dev ||
@@ -58,10 +64,12 @@ export async function inspectDirectory(
         }
         if (!(await resolveWorkspacePath(workspace, entry.path))) return
     } catch {
+        workspace.signal?.throwIfAborted()
         // Treat vanished or unreadable directories like other unavailable paths.
         return
     }
 
+    workspace.signal?.throwIfAborted()
     workspace.onActivity?.({ action: "list", path: entry.path })
     return { path: entry.path, children }
 }

@@ -42,6 +42,7 @@ async function inspectPath(workspace: Workspace, segments: readonly string[]) {
     if (!(await loadDirectoryRules(rules, workspace, directory))) return
 
     for (const [index, segment] of segments.entries()) {
+        workspace.signal?.throwIfAborted()
         if (!segment || segment === ".") continue
 
         const path = directory ? `${directory}/${segment}` : segment
@@ -69,6 +70,7 @@ async function findEntry(workspace: Workspace, input: unknown) {
         if ((await realpath(target)) !== target || !(await isCurrentRoot(workspace))) return
         return entry
     } catch {
+        workspace.signal?.throwIfAborted()
         // Missing, inaccessible and blocked paths all have the same public result.
         return
     }
@@ -94,9 +96,10 @@ export async function readWorkspaceFile(
     let text: string | undefined
     try {
         const target = join(workspace.root, entry.path)
-        text = await readCheckedText(target, entry.stats, workspace.reserveRead)
+        text = await readCheckedText(target, entry.stats, workspace)
         if (text === undefined || !(await isCurrentRoot(workspace))) return
     } catch {
+        workspace.signal?.throwIfAborted()
         return
     }
 

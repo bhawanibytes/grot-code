@@ -43,6 +43,7 @@ export async function listFiles(workspace: Workspace, directory: unknown = ".") 
 
     const entries: ListedEntry[] = []
     for (const child of scan.children) {
+        workspace.signal?.throwIfAborted()
         if (!(await visibleChild(workspace, scan.path, child))) continue
         if (entries.length === maxListedEntries) return fitResult(entries, "entry-limit")
         entries.push({ name: child.name, kind: child.isDirectory() ? "directory" : "file" })

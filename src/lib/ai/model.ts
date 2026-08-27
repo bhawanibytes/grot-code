@@ -56,8 +56,11 @@ export function createStreamModel(model: LanguageModel, workspace?: Workspace): 
 
 async function* workspaceReply(options: ReturnType<typeof requestOptions>, workspace: Workspace) {
     const budget = createTurnBudget()
+    const pending = new AbortController()
+    const signal = AbortSignal.any([options.abortSignal, pending.signal])
+    const turn = workspaceOptions({ ...workspace, signal }, budget)
     try {
-        const result = streamText({ ...options, ...workspaceOptions(workspace, budget) })
+        const result = streamText({ ...options, ...turn, abortSignal: signal })
         let modelId: string | undefined
         for await (const part of result.stream) {
             if (part.type === "error") throw part.error
@@ -78,5 +81,8 @@ async function* workspaceReply(options: ReturnType<typeof requestOptions>, works
     } catch (error) {
         options.abortSignal.throwIfAborted()
         throw workspaceFailure(error, budget.isFinalRequest())
+    } finally {
+        // Stop outstanding parallel work if the provider fails or the consumer leaves.
+        pending.abort()
     }
 }

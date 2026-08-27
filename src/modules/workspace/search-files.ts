@@ -43,6 +43,7 @@ async function searchFolderFiles(
 ) {
     const matches = [...previous]
     for (const path of files) {
+        scope.workspace.signal?.throwIfAborted()
         const file = await readWorkspaceFile(scope.workspace, path, "search")
         if (scope.readBlocked()) return searchResult(matches, "input-limit")
         if (!file) continue
@@ -59,6 +60,7 @@ export async function searchFiles(workspace: Workspace, query: string, directory
     const input = searchInput.safeParse({ query, directory })
     if (!input.success) return
 
+    workspace.signal?.throwIfAborted()
     const scope = searchScope(workspace)
     let matches: readonly SearchMatch[] = []
     const directories = [input.data.directory]
@@ -66,6 +68,7 @@ export async function searchFiles(workspace: Workspace, query: string, directory
 
     // Appending subdirectories to this queue visits each level in name order.
     for (const current of directories) {
+        workspace.signal?.throwIfAborted()
         const scan = await inspectDirectory(scope.workspace, current, budget)
         if (scope.readBlocked()) return searchResult(matches, "input-limit")
         if (scan) {

@@ -43,11 +43,12 @@ async function ignoreFileStats(target: string) {
 }
 
 export async function loadDirectoryRules(rules: Ignore, workspace: Workspace, directory: string) {
+    workspace.signal?.throwIfAborted()
     const target = join(workspace.root, directory, ".gitignore")
     const stats = await ignoreFileStats(target)
     if (!stats) return true
 
-    const text = await readCheckedText(target, stats, workspace.reserveRead)
+    const text = await readCheckedText(target, stats, workspace)
     if (text === undefined) return false
     if (!directory) {
         rules.add(text)

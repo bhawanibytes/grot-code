@@ -33,6 +33,7 @@ export function workspaceOptions(workspace: Workspace, budget = createTurnBudget
     const { listFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
 
     function prepareStep({ stepNumber, messages }: Step) {
+        workspace.signal?.throwIfAborted()
         const safe = messages.map(safeMessage)
         if (!budget.beginRequest(stepNumber)) return { messages: safe }
         return {

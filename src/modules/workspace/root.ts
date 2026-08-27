@@ -12,6 +12,7 @@ export type Workspace = {
     readonly root: string
     readonly device: bigint
     readonly inode: bigint
+    readonly signal?: AbortSignal
     readonly onActivity?: (event: WorkspaceActivity) => void
     readonly reserveRead?: (bytes: number) => boolean
 }
@@ -40,7 +41,9 @@ export async function createWorkspace(directory: string): Promise<Workspace> {
 
 // A directory can be replaced at the same path while the session is running.
 export async function isCurrentRoot(workspace: Workspace) {
+    workspace.signal?.throwIfAborted()
     const current = await inspectRoot(workspace.root)
+    workspace.signal?.throwIfAborted()
     return (
         current?.root === workspace.root &&
         current.device === workspace.device &&

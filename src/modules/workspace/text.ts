@@ -24,11 +24,12 @@ function sameFile(before: BigIntStats, after: BigIntStats) {
     )
 }
 
-async function readBytes(file: FileHandle, size: number) {
+async function readBytes(file: FileHandle, size: number, signal?: AbortSignal) {
     // A growing file must never increase the amount we read.
     const bytes = Buffer.alloc(size)
     let offset = 0
     while (offset < size) {
+        signal?.throwIfAborted()
         const result = await file.read(bytes, offset, size - offset, offset)
         if (result.bytesRead === 0) return
         offset += result.bytesRead
@@ -42,12 +43,18 @@ function decodeText(bytes: Buffer) {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
 }
 
-export async function readBoundedText(file: FileHandle, expected: BigIntStats) {
+export async function readBoundedText(
+    file: FileHandle,
+    expected: BigIntStats,
+    signal?: AbortSignal,
+) {
+    signal?.throwIfAborted()
     if (!isSmallRegularFile(expected)) return
     if (!sameFile(expected, await file.stat({ bigint: true }))) return
-    const bytes = await readBytes(file, Number(expected.size))
+    const bytes = await readBytes(file, Number(expected.size), signal)
     if (!bytes) return
     if (!sameFile(expected, await file.stat({ bigint: true }))) return
+    signal?.throwIfAborted()
     return decodeText(bytes)
 }
 
@@ -55,11 +62,13 @@ export async function readBoundedText(file: FileHandle, expected: BigIntStats) {
 export async function readCheckedText(
     target: string,
     expected: BigIntStats,
-    reserveRead?: Workspace["reserveRead"],
+    { reserveRead, signal }: Pick<Workspace, "reserveRead" | "signal"> = {},
 ) {
+    signal?.throwIfAborted()
     if (!isSmallRegularFile(expected) || (await realpath(target)) !== target) return
     if (!sameFile(expected, await lstat(target, { bigint: true }))) return
     // Charge the original byte count even if decoding or a later identity check fails.
+    signal?.throwIfAborted()
     if (reserveRead && !reserveRead(Number(expected.size))) return
 
     // Do not follow a swapped symlink or block on a FIFO at open time.
@@ -69,7 +78,7 @@ export async function readCheckedText(
     )
     try {
         if ((await realpath(target)) !== target) return
-        return await readBoundedText(file, expected)
+        return await readBoundedText(file, expected, signal)
     } finally {
         await file.close()
     }
