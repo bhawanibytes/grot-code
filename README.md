@@ -2,8 +2,8 @@
 
 Grot Code is a TypeScript coding assistant for the terminal. Paste an error,
 ask what it means, and follow up while the conversation stays in memory.
-[Version 0.1.1](CHANGELOG.md) supports chat. File access, editing, and shell
-commands are planned.
+Chat is the default. The development build also offers opt-in read-only
+workspace access. Editing and shell commands are planned.
 
 ## Quick start
 
@@ -108,6 +108,34 @@ with `node --env-file=.env dist/index.js`.
 Each prompt and the current conversation go to the selected service.
 Avoid pasting secrets. Clearing history cannot retract previously sent data.
 
+## Explore a workspace (in development)
+
+Run `pnpm build` in the Grot Code repository. With your provider key exported,
+launch from the directory you want the model to explore. For example, to
+explore Grot Code itself, run
+
+```sh
+node dist/index.js --workspace
+```
+
+For another project, change into that project and use the absolute path to
+Grot Code's `dist/index.js`. Check the printed directory before sending a
+prompt. Try “Where does this project validate input? Cite the file and line.”
+
+**Privacy** — The selected provider may receive relative paths, search
+matches and file excerpts. Grot skips symlinks, ignored files and common
+credential files. Allowed source files can still contain secrets. Use a
+directory whose contents you are comfortable sharing. The workspace stays
+active if you switch providers in the same session.
+
+The notice and access trace go to stderr. The model can list directories,
+search for literal text and read numbered lines. Each prompt permits up to
+four tool calls and five model requests. Workspace mode waits for a final
+answer before displaying it. Press Ctrl+C to interrupt a turn.
+
+To return to ordinary chat, restart without `--workspace`. This also lets
+you retry if the provider rejects tools. Grot never saves the opt-in.
+
 ## Try a conversation
 
 Ask “Why might a TypeScript function return undefined?” Then ask “Can you
@@ -193,6 +221,6 @@ See the [changelog](CHANGELOG.md) for version history and the
 
 - [Product requirements](docs/PRD.md) explain who Grot Code is for and what the MVP must do.
 - [Roadmap](docs/ROADMAP.md) lists release milestones and completion criteria.
-- [v0.2.0 specification](docs/releases/v0.2.0.md) describes planned read-only workspace access.
+- [v0.2.0 specification](docs/releases/v0.2.0.md) tracks read-only workspace access and verification.
 - [Architecture](docs/ARCHITECTURE.md) describes streaming, session state, and tool permissions.
 - [Contributor instructions](AGENTS.md) cover coding conventions, testing, and handoff.

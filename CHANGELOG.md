@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `--workspace` for read-only directory listing, literal search and
+  numbered file reads. Each launch requires a fresh opt-in.
+- Report workspace activity on stderr. Limit each prompt to four tool calls
+  and five model requests. Ctrl+C stops exploration and preserves earlier turns.
+
 ## 0.1.1 — Terminal experience
 
 ### Startup and model selection

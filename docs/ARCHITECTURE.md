@@ -1,7 +1,7 @@
 # Grot Code architecture
 
-The conversation path describes the current v0.1.x code. Workspace tools
-run in offline tests. Edits and commands are planned. See the [PRD](PRD.md) for
+The conversation path describes the v0.1.x code. Workspace tools are opt-in
+in the development build. Edits and commands are planned. See the [PRD](PRD.md) for
 requirements, the [roadmap](ROADMAP.md) for release order and the
 [development guide](DEVELOPMENT.md) for the source tree and test locations.
 
@@ -9,8 +9,8 @@ requirements, the [roadmap](ROADMAP.md) for release order and the
 
 One Node.js process owns the terminal and session. The model
 provider runs outside that process. A conversation sends prompts and history
-to the configured provider. Later releases can also send selected file
-contents and command output. Explain this before enabling repository access.
+to the configured provider. Workspace mode can also send selected file
+contents. Explain this before enabling repository access.
 
 ```text
 v0.1.x
@@ -117,13 +117,20 @@ lib/ai/workspace → modules/tools → modules/workspace → configs/workspace
 The [adapter](../src/lib/ai/workspace.ts) owns SDK registration and filters
 tool errors before the next model request. The [contracts](../src/modules/tools/workspace.ts)
 bind validated arguments to local operations. Only the workspace module
-decides which files the caller may access. The CLI has no path to this adapter.
+decides which files the caller may access. The entry point supplies the
+workspace to the provider adapter only after an explicit opt-in and disclosure.
 
 The [CLI disclosure helper](../src/cli/workspace.ts) takes a workspace and
 returns a copy with an activity callback. The workspace reports each checked
 directory scan and accepted file read through that callback. The CLI formats
 the events for stderr. This keeps the local access trace independent of the
 model's response and covers searched files that produce no matches.
+
+Each workspace prompt gets a new [budget](../src/modules/tools/budget.ts)
+and an abort signal shared by the model and filesystem operations. The SDK
+manages repeated steps. When the budget requires a final answer, the adapter
+disables tools. It publishes only the final step's completed text, so
+intermediate messages and raw results stay out of conversation history.
 
 Follow the [v0.2.0 specification](releases/v0.2.0.md) for opt-in access,
 disclosure and turn limits. Capture the canonical launch directory once.

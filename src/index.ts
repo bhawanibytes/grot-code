@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { version } from "@/cli/render/welcome"
 import { runCli } from "@/cli/run"
+import { openWorkspace } from "@/cli/workspace"
 import type { Selection } from "@/configs/model"
 import { startup } from "@/configs/options"
 import { modelFile, readModel, saveModel } from "@/configs/preferences"
@@ -8,10 +9,6 @@ import { setupMessage } from "@/errors/config"
 import { selectModel } from "@/lib/ai/provider"
 import { createSession, startConversation } from "@/modules/session/session"
 import type { Session } from "@/modules/session/types"
-
-function connectModel(choice: Selection) {
-    return selectModel(choice, process.env)
-}
 
 function rememberModel(choice: Selection) {
     saveModel(modelFile(process.env), choice)
@@ -37,8 +34,15 @@ async function main() {
         return
     }
 
+    const workspace = initial.workspace ? await openWorkspace() : undefined
+    function connectModel(choice: Selection) {
+        return selectModel(choice, process.env, fetch, workspace)
+    }
+
     const session = createSession(connectModel, rememberModel)
-    const active = initial ? await startConversation(session, initial) : await restoreModel(session)
+    const active = initial.selection
+        ? await startConversation(session, initial.selection)
+        : await restoreModel(session)
     await runCli(active)
 }
 

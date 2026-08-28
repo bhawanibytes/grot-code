@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 
 export function temporaryConfig(t) {
     const directory = mkdtempSync(join(tmpdir(), "grot-config-"))
@@ -9,9 +10,16 @@ export function temporaryConfig(t) {
     return directory
 }
 
-// Run the compiled CLI with isolated settings and local commands only.
-export function launch(directory, { args = [], env = {}, commands = [] } = {}) {
-    const result = spawnSync(process.execPath, ["dist/index.js", ...args], {
+// Model prompts in subprocess tests use an offline replacement for fetch.
+export function launch(
+    directory,
+    { args = [], env = {}, commands = [], cwd, mockGoogle = false } = {},
+) {
+    const preload = mockGoogle
+        ? ["--import", pathToFileURL("tests/helpers/offline-google.js").href]
+        : []
+    const result = spawnSync(process.execPath, [...preload, resolve("dist/index.js"), ...args], {
+        cwd,
         env: { HOME: directory, XDG_CONFIG_HOME: directory, GEMINI_API_KEY: "offline", ...env },
         input: [...commands, "/exit", ""].join("\n"),
         encoding: "utf8",

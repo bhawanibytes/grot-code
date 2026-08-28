@@ -36,9 +36,9 @@ shares it and the completed conversation with the selected provider.
 | [cli/render/](../src/cli/render/) | Display the welcome screen, menus, model info and token counts. `markdown/` formats streaming replies and code blocks. |
 | [src/modules/session/](../src/modules/session/) | Hold the active selection and agent. Connect, switch, clear or replace the current conversation. |
 | [src/modules/agent/](../src/modules/agent/) | Define the model stream contract, collect chunks, handle cancellation and keep completed exchanges. |
-| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory and enforce access rules for listing, reading and searching files. This module is still disconnected from the CLI. |
+| [src/modules/workspace/](../src/modules/workspace/) | Capture the launch directory, enforce access rules and report checked operations. |
 | [src/modules/tools/](../src/modules/tools/) | Define read-only tools, validate inputs and map unavailable results to a safe response. |
-| [src/lib/ai/](../src/lib/ai/) | Construct provider clients, translate SDK events and validate reported IDs. The offline harness uses `workspace.ts` to register tools. |
+| [src/lib/ai/](../src/lib/ai/) | Construct provider clients, translate SDK events and validate reported IDs. Use `workspace.ts` to register tools for opted-in turns. |
 | [src/errors/](../src/errors/) | Convert configuration and provider failures into safe diagnostics. |
 | [scripts/](../scripts/) | Extract model suggestions from installed SDK types at build time. |
 | [tests/](../tests/) | Group offline tests by behavior. Keep reusable fake models, terminal helpers and launch fixtures in `helpers/`. |
@@ -262,7 +262,7 @@ directly so the 100-entry display limit on `listFiles` cannot hide later hits.
 
 ### Trace a workspace request offline
 
-The CLI still runs in chat-only mode. To follow a tool call, start with
+The CLI defaults to chat. To follow a tool call offline, start with
 [runWorkspaceTurn](../tests/helpers/tool-model.js). It runs the SDK's
 `streamText` against a scripted model and records each provider request.
 
@@ -278,17 +278,19 @@ The CLI still runs in chat-only mode. To follow a tool call, start with
    the next request because validation errors can include rejected input.
 
 Run `pnpm bundle:tests` and then `node --test .test-dist/suites/tools/*.test.js`
-to check the contracts and recorded requests. The script length only bounds
-the test. Follow the [v0.2.0 specification](releases/v0.2.0.md) for turn
-limits and cancellation before enabling tools in the CLI.
+to check the contracts and recorded requests. The test harness and CLI share
+the same [turn budget](../src/modules/tools/budget.ts). Each prompt gets a
+fresh budget. The SDK skips execution on invalid input, so `repairToolCall`
+counts rejected requests and declines to repair them.
 
 ### Workspace disclosure and activity
 
-The [CLI test](../tests/cli/workspace.test.mjs) calls
-[discloseWorkspace](../src/cli/workspace.ts) once before the first SDK
-request. It writes the canonical root and sharing notice to stderr, then
-returns a workspace with an `onActivity` callback. Pass that workspace to
-the tools so subsequent operations report their own access.
+The entry point calls [openWorkspace](../src/cli/workspace.ts) only for
+`--workspace`. It writes the canonical root and sharing notice to stderr,
+then returns a workspace with an `onActivity` callback. Model changes in the
+same session reuse that workspace. The [startup test](../tests/cli/workspace-startup.test.mjs)
+launches the compiled CLI with a mocked provider and verifies that a second
+launch restores the selected model without granting workspace access.
 
 | Event | When it appears |
 | --- | --- |
