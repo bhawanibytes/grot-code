@@ -4,7 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai"
 import { createGateway } from "ai"
 import { loadKey } from "@/configs/env"
 import type { Selection } from "@/configs/model"
-import type { Workspace } from "@/modules/workspace/root"
+import type { ToolWorkspace } from "@/modules/tools/workspace"
 import { createStreamModel } from "./model"
 
 type ProviderOptions = { apiKey: string; fetch: typeof fetch }
@@ -26,7 +26,7 @@ export function selectModel(
     selection: Selection,
     env: NodeJS.ProcessEnv,
     request = fetch,
-    workspace?: Workspace,
+    workspace?: ToolWorkspace,
 ) {
     const apiKey = loadKey(env, selection.provider)
     const model = createLanguageModel(selection, { apiKey, fetch: request })

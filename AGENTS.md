@@ -81,6 +81,11 @@ Check `package.json` for available scripts. The checks are `pnpm typecheck`, `pn
 Run the relevant checks for each change. Report what passed and what could
 not be verified.
 
+Write new tests in TypeScript (`*.test.ts`). When editing a JavaScript test,
+convert the whole test file to TypeScript in the same change. Leave unrelated
+JavaScript tests alone. Use TypeScript for new helpers and migrate the
+helpers needed by a converted suite. Keep tests under strict type checking.
+
 Use `node:test` with a controllable fake model for the default offline suite.
 Check request history and emitted chunks, including interruption during a
 stream and recovery after failure. Keep live provider checks separate from

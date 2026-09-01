@@ -1,31 +1,44 @@
+import assert from "node:assert/strict"
 import { streamText } from "ai"
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test"
 import { createStreamModel } from "@/lib/ai/model"
 import { workspaceOptions } from "@/lib/ai/workspace"
 import { createAgent, sendPrompt } from "@/modules/agent/agent"
+import type { Agent } from "@/modules/agent/types"
+import type { ToolWorkspace } from "@/modules/tools/workspace"
 
-export function workspaceAgent(workspace, doStream) {
+type ModelResponse = Awaited<ReturnType<MockLanguageModelV4["doStream"]>>
+type StreamPart = ModelResponse["stream"] extends ReadableStream<infer Part> ? Part : never
+type FinishReason = Extract<StreamPart, { type: "finish" }>["finishReason"]["unified"]
+
+// Scripted models may send invalid inputs to exercise runtime validation.
+type ToolRequest = { readonly toolName: string; readonly input: unknown }
+
+export function workspaceAgent(workspace: ToolWorkspace, doStream: ModelResponse[]) {
     const model = new MockLanguageModelV4({ doStream })
     const agent = createAgent(createStreamModel(model, workspace))
     return { agent, requests: model.doStreamCalls }
 }
 
-export async function ask(agent, prompt, signal = new AbortController().signal) {
-    const chunks = []
+export async function ask(agent: Agent, prompt: string, signal = new AbortController().signal) {
+    const chunks: string[] = []
     const result = await sendPrompt(agent, prompt, signal, (chunk) => chunks.push(chunk))
     return { ...result, chunks }
 }
 
-export function response(parts, reason) {
-    const finish = {
+export function response(parts: readonly StreamPart[], reason: FinishReason): ModelResponse {
+    const finish: StreamPart = {
         type: "finish",
-        finishReason: { unified: reason },
-        usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+        finishReason: { unified: reason, raw: reason },
+        usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+        },
     }
     return { stream: convertArrayToReadableStream([...parts, finish]) }
 }
 
-export function toolCall(toolName, input, id) {
+export function toolCall(toolName: string, input: unknown, id: number): StreamPart {
     return {
         type: "tool-call",
         toolCallId: `call-${id}`,
@@ -34,11 +47,11 @@ export function toolCall(toolName, input, id) {
     }
 }
 
-export function requestTool({ toolName, input }, index) {
+export function requestTool({ toolName, input }: ToolRequest, index: number) {
     return response([toolCall(toolName, input, index)], "tool-calls")
 }
 
-export function answer(text) {
+export function answer(text: string) {
     return response(
         [
             { type: "text-start", id: "reply" },
@@ -49,7 +62,11 @@ export function answer(text) {
     )
 }
 
-export async function runWorkspaceTurn(workspace, calls, reply = "Done") {
+export async function runWorkspaceTurn(
+    workspace: ToolWorkspace,
+    calls: readonly ToolRequest[],
+    reply = "Done",
+) {
     const script = [...calls.map(requestTool), answer(reply)]
     const model = new MockLanguageModelV4({ doStream: script })
     const result = streamText({
@@ -62,13 +79,14 @@ export async function runWorkspaceTurn(workspace, calls, reply = "Done") {
         },
     })
 
-    const chunks = []
+    const chunks: string[] = []
     for await (const text of result.textStream) chunks.push(text)
 
     const requests = model.doStreamCalls
-    const results = requests
-        .at(-1)
-        .prompt.filter((message) => message.role === "tool")
+    const last = requests.at(-1)
+    assert.ok(last)
+    const results = last.prompt
+        .filter((message) => message.role === "tool")
         .flatMap((message) => message.content)
     return { requests, results, chunks }
 }

@@ -133,6 +133,11 @@ search for literal text and read numbered lines. Each prompt permits up to
 four tool calls and five model requests. Workspace mode waits for a final
 answer before displaying it. Press Ctrl+C to interrupt a turn.
 
+Before a completed answer, Grot reports usage on stderr. For example,
+`[workspace] Tool calls 4/4 (2 unsuccessful) · Model requests 4/5` means
+all four calls were used. Invalid requests and unavailable files can consume
+calls without adding a path to the trace. One search can visit many files.
+
 To return to ordinary chat, restart without `--workspace`. This also lets
 you retry if the provider rejects tools. Grot never saves the opt-in.
 
@@ -197,8 +202,9 @@ Start with the [development guide](docs/DEVELOPMENT.md) for the directory
 map, import conventions, and examples of following a request through the code.
 
 Run `pnpm test` to type-check, build, and run the offline suite without a
-key. Run `pnpm typecheck` to check the source alone. TypeScript checks
-project code strictly and skips internal declaration checks for dependencies
+key. Run `pnpm typecheck` to check the source, scripts, TypeScript tests and
+their helpers without building. TypeScript uses strict settings for project
+code and skips internal declaration checks for dependencies
 because the SDK declarations conflict with the project compiler settings.
 
 esbuild resolves extensionless imports and the `@/` alias for `src/`.

@@ -1,29 +1,29 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { maxModelRequests, maxToolCalls } from "@/configs/workspace"
+import type { WorkspaceUsage } from "@/modules/tools/budget"
+import { checkFinalRequest, lastToolOutputs, systemInstructions } from "../helpers/model-request"
 import { answer, ask, requestTool, response, toolCall, workspaceAgent } from "../helpers/tool-model"
 import { tracedProject } from "../helpers/workspace"
 
 const read = { toolName: "readFile", input: { path: "src/index.ts" } }
 
-function checkFinalRequest(request) {
-    assert.equal(request.tools?.length ?? 0, 0)
-    assert.equal(request.toolChoice?.type, "none")
-}
-
 test("four calls leave the fifth request for a final answer and the next turn starts fresh", async (t) => {
     const { workspace, events } = await tracedProject(t)
-    const steps = Array(maxToolCalls).fill(read).map(requestTool)
-    const { agent, requests } = workspaceAgent(workspace, [
-        ...steps,
-        answer("See src/index.ts:1."),
-        requestTool(read, 5),
-        answer("Checked again."),
-    ])
+    const reports: WorkspaceUsage[] = []
+    const steps = Array.from({ length: maxToolCalls }, (_, index) => requestTool(read, index))
+    const { agent, requests } = workspaceAgent(
+        { ...workspace, onUsage: (usage) => reports.push(usage) },
+        [...steps, answer("See src/index.ts:1."), requestTool(read, 5), answer("Checked again.")],
+    )
     const first = await ask(agent, "Find it")
     assert.equal(first.outcome.status, "completed")
     assert.equal(requests.length, maxModelRequests)
     assert.equal(events.length, maxToolCalls)
+    for (const [index, request] of requests.entries()) {
+        const remaining = maxToolCalls - index
+        assert.ok(systemInstructions(request).includes(`You have ${remaining} tool call`))
+    }
     checkFinalRequest(requests.at(-1))
     assert.deepEqual(first.outcome.usage, { inputTokens: 5, outputTokens: 5 })
     assert.deepEqual(first.agent.history, [
@@ -34,8 +34,14 @@ test("four calls leave the fifth request for a final answer and the next turn st
     assert.deepEqual(next.chunks, ["Checked again."])
     assert.equal(events.length, maxToolCalls + 1)
     const fresh = requests[maxModelRequests]
-    assert.equal(fresh.tools.length, 3)
+    assert.ok(fresh)
+    assert.equal(fresh.tools?.length, 3)
+    assert.equal(systemInstructions(fresh), systemInstructions(requests[0]))
     assert.doesNotMatch(JSON.stringify(fresh.prompt), /export const answer|tool-result/)
+    assert.deepEqual(reports, [
+        { toolCalls: 4, unsuccessful: 0, modelRequests: 5 },
+        { toolCalls: 1, unsuccessful: 0, modelRequests: 2 },
+    ])
 })
 
 test("parallel calls share one budget, including denied, failed and invalid requests", async (t) => {
@@ -51,19 +57,25 @@ test("parallel calls share one budget, including denied, failed and invalid requ
         ],
         "tool-calls",
     )
-    const { agent, requests } = workspaceAgent(workspace, [batch, answer("Limited evidence.")])
+    const reports: WorkspaceUsage[] = []
+    const { agent, requests } = workspaceAgent(
+        { ...workspace, onUsage: (usage) => reports.push(usage) },
+        [batch, answer("Limited evidence.")],
+    )
     const result = await ask(agent, "Inspect")
     assert.equal(result.outcome.status, "completed")
     assert.equal(requests.length, 2)
     checkFinalRequest(requests[1])
+    assert.match(systemInstructions(requests[1]), /0 tool calls left/)
     assert.deepEqual(events, [{ action: "read", path: "src/index.ts" }])
-    const outputs = requests[1].prompt.at(-1).content.map((part) => part.output.value)
+    assert.deepEqual(reports, [{ toolCalls: 4, unsuccessful: 3, modelRequests: 2 }])
+    const outputs = lastToolOutputs(requests[1])
     assert.deepEqual(outputs.slice(4), [{ error: "tool-limit" }, { error: "tool-limit" }])
 })
 
 test("a model that keeps requesting tools cannot replace completed history", async (t) => {
     const { workspace, events } = await tracedProject(t)
-    const calls = Array(maxModelRequests).fill(read).map(requestTool)
+    const calls = Array.from({ length: maxModelRequests }, (_, index) => requestTool(read, index))
     const { agent, requests } = workspaceAgent(workspace, [
         answer("Previous reply"),
         ...calls,
@@ -72,11 +84,14 @@ test("a model that keeps requesting tools cannot replace completed history", asy
     const first = await ask(agent, "Hi")
     const failed = await ask(first.agent, "Keep going")
     assert.equal(failed.outcome.status, "failed")
+    assert.ok(failed.outcome.reason)
     assert.match(failed.outcome.reason, /limit reached/)
     assert.equal(failed.agent, first.agent)
     assert.equal(events.length, maxToolCalls)
     assert.equal(requests.length, maxModelRequests + 1)
     const next = await ask(failed.agent, "Retry")
     assert.deepEqual(next.chunks, ["Recovered"])
-    assert.doesNotMatch(JSON.stringify(requests.at(-1).prompt), /Keep going|tool-result/)
+    const retry = requests.at(-1)
+    assert.ok(retry)
+    assert.doesNotMatch(JSON.stringify(retry.prompt), /Keep going|tool-result/)
 })

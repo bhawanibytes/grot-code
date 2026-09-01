@@ -1,3 +1,5 @@
+import { maxModelRequests, maxToolCalls } from "@/configs/workspace"
+import type { WorkspaceUsage } from "@/modules/tools/budget"
 import type { WorkspaceActivity } from "@/modules/workspace/root"
 
 function displayPath(path: string) {
@@ -18,4 +20,11 @@ export function workspaceNotice(root: string) {
 
 export function workspaceActivity({ action, path }: WorkspaceActivity) {
     return `[workspace] ${action} ${displayPath(path)}`
+}
+
+export function workspaceUsage({ toolCalls, unsuccessful, modelRequests }: WorkspaceUsage) {
+    const tools = `Tool calls ${toolCalls}/${maxToolCalls}`
+    const failures = unsuccessful ? ` (${unsuccessful} unsuccessful)` : ""
+    const requests = `Model requests ${modelRequests}/${maxModelRequests}`
+    return `[workspace] ${tools}${failures} · ${requests}`
 }

@@ -4,7 +4,12 @@ import { listFiles } from "@/modules/workspace/list-files"
 import { readFile } from "@/modules/workspace/read-file"
 import type { Workspace } from "@/modules/workspace/root"
 import { searchFiles } from "@/modules/workspace/search-files"
+import type { WorkspaceUsage } from "./budget"
 import { defineTool } from "./contract"
+
+export type ToolWorkspace = Workspace & {
+    readonly onUsage?: (usage: WorkspaceUsage) => void
+}
 
 const readInput = lineRange.safeExtend({ path: z.string().min(1) })
 

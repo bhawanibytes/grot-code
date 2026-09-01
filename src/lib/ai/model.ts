@@ -2,7 +2,7 @@ import { type LanguageModel, streamText } from "ai"
 import { workspaceFailure } from "@/errors/provider"
 import type { Message, StreamModel } from "@/modules/agent/types"
 import { createTurnBudget } from "@/modules/tools/budget"
-import type { Workspace } from "@/modules/workspace/root"
+import type { ToolWorkspace } from "@/modules/tools/workspace"
 import { reportedModel } from "./metadata"
 import { workspaceOptions } from "./workspace"
 
@@ -19,7 +19,7 @@ function requestOptions(model: LanguageModel, messages: readonly Message[], sign
     }
 }
 
-export function createStreamModel(model: LanguageModel, workspace?: Workspace): StreamModel {
+export function createStreamModel(model: LanguageModel, workspace?: ToolWorkspace): StreamModel {
     return async function* streamResponse(messages, signal) {
         const options = requestOptions(model, messages, signal)
         if (workspace) {
@@ -54,7 +54,10 @@ export function createStreamModel(model: LanguageModel, workspace?: Workspace): 
     }
 }
 
-async function* workspaceReply(options: ReturnType<typeof requestOptions>, workspace: Workspace) {
+async function* workspaceReply(
+    options: ReturnType<typeof requestOptions>,
+    workspace: ToolWorkspace,
+) {
     const budget = createTurnBudget()
     const pending = new AbortController()
     const signal = AbortSignal.any([options.abortSignal, pending.signal])
@@ -75,6 +78,8 @@ async function* workspaceReply(options: ReturnType<typeof requestOptions>, works
             throw new Error("Incomplete workspace reply")
         }
         const { inputTokens, outputTokens } = await result.totalUsage
+        signal.throwIfAborted()
+        workspace.onUsage?.(budget.usage())
         yield text
         yield { usage: { inputTokens, outputTokens } }
         if (modelId) yield { reportedModel: modelId }

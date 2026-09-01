@@ -1,24 +1,29 @@
 import { clearLine, cursorTo } from "node:readline"
 import { WriteStream } from "node:tty"
-import { createWorkspace, type Workspace, type WorkspaceActivity } from "@/modules/workspace/root"
-import { workspaceActivity, workspaceNotice } from "./render/workspace"
+import type { ToolWorkspace } from "@/modules/tools/workspace"
+import { createWorkspace, type Workspace } from "@/modules/workspace/root"
+import { workspaceActivity, workspaceNotice, workspaceUsage } from "./render/workspace"
 
 export function discloseWorkspace(
     workspace: Workspace,
     stderr: NodeJS.WritableStream = process.stderr,
-): Workspace {
+): ToolWorkspace {
     stderr.write(`${workspaceNotice(workspace.root)}\n`)
 
-    function onActivity(event: WorkspaceActivity) {
+    function writeLine(line: string) {
         // On a shared terminal the waiting spinner occupies the current line.
         if (stderr instanceof WriteStream) {
             cursorTo(stderr, 0)
             clearLine(stderr, 0)
         }
-        stderr.write(`${workspaceActivity(event)}\n`)
+        stderr.write(`${line}\n`)
     }
 
-    return { ...workspace, onActivity }
+    return {
+        ...workspace,
+        onActivity: (event) => writeLine(workspaceActivity(event)),
+        onUsage: (usage) => writeLine(workspaceUsage(usage)),
+    }
 }
 
 export async function openWorkspace(

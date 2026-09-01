@@ -171,16 +171,22 @@ an empty setting and document setup in the README.
 | Startup, keys and saved preferences | [tests/configs/](../tests/configs/) |
 | Provider routing, SDK events or safe failures | [tests/providers/](../tests/providers/) |
 | Workspace paths, ignore rules, directory listings, numbered reads and literal search | [tests/workspace/](../tests/workspace/) |
-| Workspace notice, path escaping and access events | [workspace.test.mjs](../tests/cli/workspace.test.mjs) and [activity.test.mjs](../tests/workspace/activity.test.mjs) |
+| Workspace notice, path escaping and access events | [workspace.test.ts](../tests/cli/workspace.test.ts) and [activity.test.mjs](../tests/workspace/activity.test.mjs) |
 | Tool arguments, schemas and messages sent back to the model | [tests/tools/](../tests/tools/) |
 
-Add cases in `*.test.mjs` files. To exercise one file after editing the
-source, rebuild its bundle first. For example, run
+Write new tests in `*.test.ts` files using `node:test`. When changing a
+`*.test.mjs` file, convert the whole file to TypeScript in the same change.
+Keep shared helpers in `tests/helpers/` and use extensionless imports.
+Migrate helpers as needed so the tests and fixtures pass `pnpm typecheck`
+under the project's strict settings. Leave unrelated JavaScript tests alone.
+
+`pnpm bundle:tests` bundles both formats during the migration. To run one
+test file, rebuild its bundle first.
 
 ```sh
 pnpm build
 pnpm bundle:tests
-node --test .test-dist/suites/session/session.test.js
+node --test .test-dist/suites/tools/budget.test.js
 ```
 
 Before handoff, run `pnpm lint` and `pnpm test`. The latter runs type
@@ -263,7 +269,7 @@ directly so the 100-entry display limit on `listFiles` cannot hide later hits.
 ### Trace a workspace request offline
 
 The CLI defaults to chat. To follow a tool call offline, start with
-[runWorkspaceTurn](../tests/helpers/tool-model.js). It runs the SDK's
+[runWorkspaceTurn](../tests/helpers/tool-model.ts). It runs the SDK's
 `streamText` against a scripted model and records each provider request.
 
 1. [workspaceOptions](../src/lib/ai/workspace.ts) registers the three tools
@@ -283,12 +289,29 @@ the same [turn budget](../src/modules/tools/budget.ts). Each prompt gets a
 fresh budget. The SDK skips execution on invalid input, so `repairToolCall`
 counts rejected requests and declines to repair them.
 
+Before each model request, `prepareStep` uses the remaining tool count from
+that budget to build the [workspace instructions](../src/modules/tools/instructions.ts).
+One model response can request several tools, so counting model steps would
+overstate the calls left. With one call left, the instructions recommend
+reading the most likely source file if more evidence is needed. At zero,
+the adapter disables tools and asks for a concise answer from existing evidence.
+
+The budget counts reserved calls, including denied and invalid ones.
+Subtracting successful results gives the number of unsuccessful calls.
+An empty or truncated search result still counts as a successful operation.
+Requests rejected after all slots are taken cannot spend another slot.
+
 ### Workspace disclosure and activity
 
 The entry point calls [openWorkspace](../src/cli/workspace.ts) only for
 `--workspace`. It writes the canonical root and sharing notice to stderr,
-then returns a workspace with an `onActivity` callback. Model changes in the
-same session reuse that workspace. The [startup test](../tests/cli/workspace-startup.test.mjs)
+then returns a workspace with two callbacks. `onActivity` reports individual
+file and directory accesses. `onUsage` reports tool calls, unsuccessful calls
+and model requests on stderr before each completed answer. One search can
+produce many activity lines, and a rejected call can produce none.
+
+Model changes in the same session reuse that workspace.
+The [startup test](../tests/cli/workspace-startup.test.ts)
 launches the compiled CLI with a mocked provider and verifies that a second
 launch restores the selected model without granting workspace access.
 

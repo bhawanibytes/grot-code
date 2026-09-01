@@ -107,7 +107,7 @@ terminal control characters in untrusted text.
 
 ### v0.2.0 — Read-only workspace (FR-05, FR-06)
 
-The [offline harness](../tests/helpers/tool-model.js) supplies a fake model
+The [offline harness](../tests/helpers/tool-model.ts) supplies a fake model
 and a temporary workspace to exercise the SDK. The import direction is
 
 ```text
