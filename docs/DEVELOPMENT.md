@@ -301,6 +301,21 @@ Subtracting successful results gives the number of unsuccessful calls.
 An empty or truncated search result still counts as a successful operation.
 Requests rejected after all slots are taken cannot spend another slot.
 
+### Check the compiled CLI offline
+
+Use [workspaceSession](../tests/helpers/workspace-session.ts) with a temporary
+project and synthetic prompts. Pass one scripted reply per model request.
+A string ends a turn and an object with `name` and `args` requests a tool.
+The helper compares the project tree, file bytes and symlink targets before
+and after the session.
+
+The [Google test adapter](../tests/helpers/offline-google.ts) replaces
+`fetch` in the child process. It records request bodies and the number of
+bytes already written to stderr in the temporary config directory. The
+[session helper](../tests/helpers/google-session.ts) reads that log so tests
+can check tool results independently of the scripted answer. Use synthetic
+data only. The test runner removes the temporary directory after the test.
+
 ### Workspace disclosure and activity
 
 The entry point calls [openWorkspace](../src/cli/workspace.ts) only for

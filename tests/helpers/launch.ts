@@ -10,7 +10,7 @@ type LaunchOptions = {
     readonly env?: NodeJS.ProcessEnv
     readonly commands?: readonly string[]
     readonly cwd?: string
-    readonly mockGoogle?: boolean
+    readonly preload?: string
 }
 
 export function temporaryConfig(t: TestContext) {
@@ -22,12 +22,10 @@ export function temporaryConfig(t: TestContext) {
 // Model prompts in subprocess tests use an offline replacement for fetch.
 export function launch(
     directory: string,
-    { args = [], env = {}, commands = [], cwd, mockGoogle = false }: LaunchOptions = {},
+    { args = [], env = {}, commands = [], cwd, preload }: LaunchOptions = {},
 ) {
-    const preload = mockGoogle
-        ? ["--import", pathToFileURL("tests/helpers/offline-google.js").href]
-        : []
-    const result = spawnSync(process.execPath, [...preload, resolve("dist/index.js"), ...args], {
+    const imports = preload ? ["--import", pathToFileURL(preload).href] : []
+    const result = spawnSync(process.execPath, [...imports, resolve("dist/index.js"), ...args], {
         cwd,
         env: { HOME: directory, XDG_CONFIG_HOME: directory, GEMINI_API_KEY: "offline", ...env },
         input: [...commands, "/exit", ""].join("\n"),
