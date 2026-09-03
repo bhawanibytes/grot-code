@@ -2,7 +2,7 @@ import { maxModelRequests, maxToolCalls } from "@/configs/workspace"
 import type { WorkspaceUsage } from "@/modules/tools/budget"
 import type { WorkspaceActivity } from "@/modules/workspace/root"
 
-function displayPath(path: string) {
+export function displayPath(path: string) {
     // JSON escapes quotes and ASCII controls. Also escape C1, direction and line controls.
     return JSON.stringify(path).replace(
         /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
@@ -22,9 +22,19 @@ export function workspaceActivity({ action, path }: WorkspaceActivity) {
     return `[workspace] ${action} ${displayPath(path)}`
 }
 
-export function workspaceUsage({ toolCalls, unsuccessful, modelRequests }: WorkspaceUsage) {
-    const tools = `Tool calls ${toolCalls}/${maxToolCalls}`
+export function workspaceUsage(
+    { toolCalls, unsuccessful, modelRequests }: WorkspaceUsage,
+    columns?: number,
+) {
+    const tools = `${toolCalls}/${maxToolCalls}`
+    const requests = `${modelRequests}/${maxModelRequests}`
     const failures = unsuccessful ? ` (${unsuccessful} unsuccessful)` : ""
-    const requests = `Model requests ${modelRequests}/${maxModelRequests}`
-    return `[workspace] ${tools}${failures} · ${requests}`
+    if (columns === undefined) {
+        return `[workspace] Tool calls ${tools}${failures} · Model requests ${requests}`
+    }
+
+    const calls = `  ✓ ${tools} tool calls${failures}`
+    const models = `${requests} model requests`
+    const summary = `${calls} · ${models}`
+    return summary.length < columns ? `${summary}\n` : `${calls}\n    ${models}\n`
 }

@@ -6,6 +6,8 @@
   numbered file reads. Each launch requires a fresh opt-in.
 - Report workspace activity on stderr. Limit each prompt to four tool calls
   and five model requests. Ctrl+C stops exploration and preserves earlier turns.
+- Group consecutive searches and inspections by directory in interactive
+  terminals. Redirected traces retain one line per access.
 
 ## 0.1.1 — Terminal experience
 

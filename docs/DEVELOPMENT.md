@@ -341,3 +341,14 @@ Each event carries only the action and normalized relative path. Keep these
 events separate from model text and tool results. The [renderer](../src/cli/render/workspace.ts)
 quotes paths and escapes terminal controls. Leave blocked paths, local
 ignore files, search queries and source text out of the trace.
+
+[createTerminal](../src/cli/terminal/terminal.ts) enables
+[grouped activity](../src/cli/terminal/workspace-progress.ts) for workspace
+sessions when stdin, stdout and stderr are terminals. Redirecting any stream
+keeps the original trace with one event per line.
+
+[createActivityGroups](../src/cli/render/workspace-group.ts) holds at most
+one row of quoted filenames. A change of action or directory starts a new
+group. Listings and direct reads always show the full relative path.
+The spinner flushes pending names before redrawing. On completion, failure
+or Ctrl+C, it flushes the last row and resets the heading for the next turn.

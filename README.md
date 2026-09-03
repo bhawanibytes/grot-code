@@ -133,7 +133,20 @@ search for literal text and read numbered lines. Each prompt permits up to
 four tool calls and five model requests. Workspace mode waits for a final
 answer before displaying it. Press Ctrl+C to interrupt a turn.
 
-Before a completed answer, Grot reports usage on stderr. For example,
+In an interactive terminal, consecutive searches or inspections in the same
+directory share a heading. The spinner shows recent activity. A session
+that searches two files and reads one might show
+
+```text
+  Listed  "src/configs"
+  Searched  "src/configs"
+    "env.ts" · "model.ts"
+  Read  "src/configs/env.ts"
+  ✓ 2/4 tool calls · 3/5 model requests
+```
+
+Redirect stderr to keep one access event per line. Both formats preserve
+repeated accesses and report usage before the completed answer. For example,
 `[workspace] Tool calls 4/4 (2 unsuccessful) · Model requests 4/5` means
 all four calls were used. Invalid requests and unavailable files can consume
 calls without adding a path to the trace. One search can visit many files.

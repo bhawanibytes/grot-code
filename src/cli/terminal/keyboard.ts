@@ -1,11 +1,7 @@
 import { createInterface } from "node:readline"
 import { PassThrough } from "node:stream"
-import type { ReadStream, WriteStream } from "node:tty"
 import { suggestCommands } from "@/cli/commands/suggestions"
-
-export type Terminal =
-    | { interactive: true; input: ReadStream; output: WriteStream }
-    | { interactive: false; input: NodeJS.ReadableStream; output: NodeJS.WritableStream }
+import type { Terminal } from "./terminal"
 
 export function openReader(terminal: Terminal, isResponding: () => boolean) {
     const { input, output, interactive } = terminal

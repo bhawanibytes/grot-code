@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { version } from "@/cli/render/welcome"
 import { runCli } from "@/cli/run"
+import { createTerminal } from "@/cli/terminal/terminal"
 import { openWorkspace } from "@/cli/workspace"
 import type { Selection } from "@/configs/model"
 import { startup } from "@/configs/options"
@@ -34,7 +35,14 @@ async function main() {
         return
     }
 
-    const workspace = initial.workspace ? await openWorkspace() : undefined
+    const terminal = createTerminal(
+        process.stdin,
+        process.stdout,
+        initial.workspace ? process.stderr : undefined,
+    )
+    const workspace = initial.workspace
+        ? await openWorkspace(process.cwd, process.stderr, terminal.progress)
+        : undefined
     function connectModel(choice: Selection) {
         return selectModel(choice, process.env, fetch, workspace)
     }
@@ -43,7 +51,7 @@ async function main() {
     const active = initial.selection
         ? await startConversation(session, initial.selection)
         : await restoreModel(session)
-    await runCli(active)
+    await runCli(active, terminal)
 }
 
 try {

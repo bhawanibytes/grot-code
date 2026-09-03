@@ -4,14 +4,15 @@ import { test } from "node:test"
 import { setImmediate } from "node:timers/promises"
 import { stripVTControlCharacters } from "node:util"
 import { runCli } from "@/cli/run"
+import { createTerminal } from "@/cli/terminal/terminal"
+import type { Message, StreamModel } from "@/modules/agent/types"
 import { createSession, startConversation } from "@/modules/session/session"
 
-function session(model, isTTY = false) {
-    const input = new PassThrough()
-    const output = new PassThrough()
-    output.isTTY = isTTY
+function session(model: StreamModel, isTTY = false) {
+    const input = Object.assign(new PassThrough(), { isTTY })
+    const output = Object.assign(new PassThrough(), { isTTY })
     let text = ""
-    output.on("data", (chunk) => {
+    output.on("data", (chunk: Buffer) => {
         text += chunk
     })
     async function start() {
@@ -20,7 +21,7 @@ function session(model, isTTY = false) {
             provider: "gateway",
             model: "test/model",
         })
-        await runCli(selected, input, output)
+        await runCli(selected, createTerminal(input, output))
     }
     const done = start()
     const read = () => stripVTControlCharacters(text).replaceAll("\r", "")
@@ -28,7 +29,7 @@ function session(model, isTTY = false) {
 }
 
 test("commands stay local and clear resets history", async () => {
-    const requests = []
+    const requests: (readonly Message[])[] = []
     const cli = session(async function* (messages) {
         requests.push(messages)
         yield "ok"
@@ -45,7 +46,7 @@ test("commands stay local and clear resets history", async () => {
 })
 
 test("Ctrl+C interrupts a paused reply and restores one prompt", async () => {
-    const gate = Promise.withResolvers()
+    const gate = Promise.withResolvers<void>()
     const listeners = process.listenerCount("SIGINT")
     const cli = session(async function* () {
         yield "partial"
@@ -67,7 +68,7 @@ test("Ctrl+C interrupts a paused reply and restores one prompt", async () => {
 
 test("a failed request hides provider details and accepts a retry", async () => {
     const cli = session(async function* (messages) {
-        if (messages[0].content === "fail") throw new Error("private details")
+        if (messages[0]?.content === "fail") throw new Error("private details")
         yield "recovered"
     })
     cli.input.write("fail\n")

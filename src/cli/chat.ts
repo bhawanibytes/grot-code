@@ -1,7 +1,8 @@
 import { withAgent } from "@/modules/session/session"
 import type { Session } from "@/modules/session/types"
 import { handleCommand } from "./commands/handler"
-import { openReader, type Terminal } from "./terminal/keyboard"
+import { openReader } from "./terminal/keyboard"
+import type { Terminal } from "./terminal/terminal"
 import { runTurn } from "./turn"
 
 type ChatResult = { action: "exit" | "pick-model"; session: Session }

@@ -3,9 +3,9 @@ import { sendPrompt } from "@/modules/agent/agent"
 import type { Agent, TurnOutcome } from "@/modules/agent/types"
 import { initialMarkdown, renderMarkdown } from "./render/markdown/stream"
 import { replySummary } from "./render/reply-summary"
-import type { Terminal } from "./terminal/keyboard"
 import { startLoading } from "./terminal/loading"
 import { color, plain } from "./terminal/style"
+import type { Terminal } from "./terminal/terminal"
 
 function turnEnding(outcome: TurnOutcome, elapsedMs?: number) {
     switch (outcome.status) {
@@ -22,7 +22,9 @@ function turnEnding(outcome: TurnOutcome, elapsedMs?: number) {
 export async function runTurn(agent: Agent, prompt: string, reader: Interface, terminal: Terminal) {
     const controller = new AbortController()
     const cancel = () => controller.abort()
-    const stopLoading = terminal.interactive ? startLoading(terminal.output) : undefined
+    const stopLoading = terminal.interactive
+        ? startLoading(terminal.output, terminal.progress)
+        : undefined
 
     let markdown = initialMarkdown
     const style = terminal.interactive && terminal.output.hasColors?.() ? color : plain
