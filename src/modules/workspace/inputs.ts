@@ -5,7 +5,10 @@ export const directoryInput = z.strictObject({
 })
 
 export const searchInput = directoryInput.extend({
-    query: z.string().min(1),
+    query: z
+        .string()
+        .min(1)
+        .describe("One literal substring. Regex, wildcards and | are matched as plain text."),
 })
 
 const lineNumber = z.int().positive()

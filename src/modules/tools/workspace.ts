@@ -16,17 +16,17 @@ const readInput = lineRange.safeExtend({ path: z.string().min(1) })
 export function createWorkspaceTools(workspace: Workspace) {
     return {
         listFiles: defineTool(
-            "List the immediate children of a directory. Defaults to the workspace root.",
+            "List one directory (default root). For code locations use searchFiles first.",
             directoryInput,
             ({ directory }) => listFiles(workspace, directory),
         ),
         searchFiles: defineTool(
-            "Search recursively for case-sensitive literal text. Returns one match per line.",
+            "Search recursively for a case-sensitive substring. Check matches with readFile.",
             searchInput,
             ({ query, directory }) => searchFiles(workspace, query, directory),
         ),
         readFile: defineTool(
-            "Read numbered lines from a file. Line numbers start at 1 and both bounds are inclusive.",
+            "Read source at a known or matched path. Lines start at 1 and both bounds are inclusive.",
             readInput,
             ({ path, ...range }) => readFile(workspace, path, range),
         ),

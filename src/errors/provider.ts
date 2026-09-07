@@ -48,9 +48,10 @@ function httpMessage(error: object) {
 const safeWorkspaceError = Symbol("workspace error")
 
 export function workspaceFailure(error: unknown, limitReached: boolean) {
-    const reason = limitReached
+    const fallback = limitReached
         ? "Workspace limit reached without a final answer. Try a narrower question."
-        : (failureReason(error) ?? "Workspace request failed.")
+        : "Workspace request failed."
+    const reason = failureReason(error) ?? fallback
     const message = `${reason} Restart without --workspace to retry in chat mode.`
     return Object.assign(new Error(message), { [safeWorkspaceError]: true })
 }

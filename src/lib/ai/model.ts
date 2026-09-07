@@ -54,6 +54,14 @@ export function createStreamModel(model: LanguageModel, workspace?: ToolWorkspac
     }
 }
 
+// A provider may end a planning sentence with a tool call encoded as plain text.
+function hasWorkspaceAnswer(text: string) {
+    const reply = text.trim()
+    if (!reply) return false
+    if (!reply.endsWith("</tool_call>")) return true
+    return !/<tool_call>\s*[\w.-]+\s*<arg_key>/.test(reply)
+}
+
 async function* workspaceReply(
     options: ReturnType<typeof requestOptions>,
     workspace: ToolWorkspace,
@@ -74,7 +82,7 @@ async function* workspaceReply(
 
         // Intermediate steps can contain both prose and tool calls. Only publish the final answer.
         const { text, finishReason, toolCalls } = await result.finalStep
-        if (finishReason !== "stop" || toolCalls.length || !text.trim()) {
+        if (finishReason !== "stop" || toolCalls.length || !hasWorkspaceAnswer(text)) {
             throw new Error("Incomplete workspace reply")
         }
         const { inputTokens, outputTokens } = await result.totalUsage

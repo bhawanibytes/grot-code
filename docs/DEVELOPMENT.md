@@ -291,10 +291,18 @@ counts rejected requests and declines to repair them.
 
 Before each model request, `prepareStep` uses the remaining tool count from
 that budget to build the [workspace instructions](../src/modules/tools/instructions.ts).
-One model response can request several tools, so counting model steps would
-overstate the calls left. With one call left, the instructions recommend
-reading the most likely source file if more evidence is needed. At zero,
-the adapter disables tools and asks for a concise answer from existing evidence.
+For code questions, the instructions recommend reading a known path directly
+or starting with one literal search and then checking the best source match.
+The model can still request several tools at once. Count each call separately.
+With one call left, the instructions recommend a direct read if evidence is
+missing. At zero, the adapter disables tools and requests a final answer.
+
+The [stream adapter](../src/lib/ai/model.ts) checks the final text as well
+as the finish reason. Some providers emit a trailing `<tool_call>` with
+`<arg_key>` as ordinary text and report a normal stop. Reject that incomplete
+turn without executing the text or adding it to history. Keep fenced examples
+in ordinary replies. A known provider error such as HTTP 429 takes precedence
+over the generic workspace limit message, even on the final request.
 
 The budget counts reserved calls, including denied and invalid ones.
 Subtracting successful results gives the number of unsuccessful calls.

@@ -34,14 +34,18 @@ test("three parallel discovery calls leave guidance to verify the source with th
     const lastCall = systemInstructions(requests[1])
     const final = systemInstructions(requests[2])
     assert.match(first, /one specific searchFiles query/)
+    assert.match(first, /Wait for the result/)
+    assert.match(first, /Read the best matching source file next/)
     assert.match(first, /Avoid overlapping searches/)
     assert.match(first, /follow the relevant function to its definition/)
     assert.match(first, /limit as reached when the remaining count is zero/)
     assert.match(lastCall, /1 tool call left/)
     assert.match(lastCall, /use readFile/)
     assert.match(lastCall, /prefer source code over documentation/)
+    assert.match(lastCall, /path:line/)
     assert.doesNotMatch(lastCall, /4 tool calls left/)
     assert.match(final, /Tools are disabled/)
+    assert.match(final, /Never print tool calls/)
     assert.doesNotMatch(final, /use readFile/)
     const [read] = lastToolOutputs(requests[2])
     assert.deepEqual(read, {
@@ -70,4 +74,24 @@ test("failed, blocked and malformed calls also reduce the advertised count", asy
     await ask(agent, question)
     assert.deepEqual(events, [])
     assert.match(systemInstructions(requests[1]), /1 tool call left/)
+})
+
+test("the search schema explains literal matching and a pipe stays part of the query", async (t) => {
+    const { root, workspace } = await tracedProject(t)
+    await writeProjectFiles(root, { "terms.txt": "alpha\nbeta\nalpha|beta" })
+    const search = { toolName: "searchFiles", input: { query: "alpha|beta" } }
+    const { agent, requests } = workspaceAgent(workspace, [
+        requestTool(search, 1),
+        answer("See terms.txt:3."),
+    ])
+    await ask(agent, "Find the literal text alpha|beta.")
+    const tool = requests[0]?.tools?.find((item) => item.name === "searchFiles")
+    assert.equal(tool?.type, "function")
+    assert.match(JSON.stringify(tool.inputSchema.properties?.query), /matched as plain text/)
+    assert.deepEqual(lastToolOutputs(requests[1]), [
+        {
+            matches: [{ path: "terms.txt", line: 3, excerpt: "alpha|beta" }],
+            truncated: false,
+        },
+    ])
 })
