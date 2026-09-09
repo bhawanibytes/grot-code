@@ -266,6 +266,27 @@ limit stopped the search, try a narrower directory. Search shares one scan
 and input budget across all directories. It uses the checked directory reader
 directly so the 100-entry display limit on `listFiles` cannot hide later hits.
 
+### Finding a file by path
+
+[findFiles](../src/modules/workspace/find-files.ts) is internal until the
+agent integration step. Use it when you know part of the filename or path.
+
+```ts
+const result = await findFiles(workspace, "env", "src")
+// A sample project with one matching file returns
+// { matches: ["src/configs/env.ts"], truncated: false }
+```
+
+The query is a case-sensitive literal substring of the full relative path.
+Omitting the directory starts at the workspace root. A missing or blocked
+directory returns `undefined`. Check `truncated` before ruling out a path.
+Use `readFile` to verify a definition and get line numbers.
+
+Both searches use [searchTree](../src/modules/workspace/search-tree.ts)
+for traversal and limits. Filename discovery filters candidates before
+opening them. It still reads matching files locally to exclude unsupported
+text and binary files. The results contain no file contents.
+
 ### Trace a workspace request offline
 
 The CLI defaults to chat. To follow a tool call offline, start with
