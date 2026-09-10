@@ -17,7 +17,7 @@ test("three parallel discovery calls leave guidance to verify the source with th
     const discovery = response(
         [
             toolCall("listFiles", {}, 1),
-            toolCall("searchFiles", { query: "env" }, 2),
+            toolCall("findFiles", { query: "env" }, 2),
             toolCall("searchFiles", { query: "process.env" }, 3),
         ],
         "tool-calls",
@@ -33,6 +33,8 @@ test("three parallel discovery calls leave guidance to verify the source with th
     const first = systemInstructions(requests[0])
     const lastCall = systemInstructions(requests[1])
     const final = systemInstructions(requests[2])
+    assert.match(first, /filename or path fragment, use findFiles/)
+    assert.match(first, /returns paths only/)
     assert.match(first, /one specific searchFiles query/)
     assert.match(first, /Wait for the result/)
     assert.match(first, /Read the best matching source file next/)
@@ -46,6 +48,7 @@ test("three parallel discovery calls leave guidance to verify the source with th
     assert.doesNotMatch(lastCall, /4 tool calls left/)
     assert.match(final, /Tools are disabled/)
     assert.match(final, /Never print tool calls/)
+    assert.match(final, /Paths alone cannot verify/)
     assert.doesNotMatch(final, /use readFile/)
     const [read] = lastToolOutputs(requests[2])
     assert.deepEqual(read, {

@@ -4,6 +4,8 @@
 
 - Add `--workspace` for read-only directory listing, literal search and
   numbered file reads. Each launch requires a fresh opt-in.
+- Let the model find files by a literal filename or path fragment with
+  `findFiles`. Discovery returns paths without sharing file contents.
 - Report workspace activity on stderr. Limit each prompt to four tool calls
   and five model requests. Ctrl+C stops exploration and preserves earlier turns.
 - Group consecutive searches and inspections by directory in interactive

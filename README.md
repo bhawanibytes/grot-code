@@ -129,9 +129,16 @@ directory whose contents you are comfortable sharing. The workspace stays
 active if you switch providers in the same session.
 
 The notice and access trace go to stderr. The model can list directories,
-search for literal text and read numbered lines. Each prompt permits up to
+find files by name or path, search file contents and read numbered lines.
+Both searches use case-sensitive literal text. Each prompt permits up to
 four tool calls and five model requests. Workspace mode waits for a final
 answer before displaying it. Press Ctrl+C to interrupt a turn.
+
+For example, ask “Find files with `env` in their path and show where
+environment variables are validated.” The model can use `findFiles` to
+discover candidate paths. Grot checks matching files locally and returns
+only paths and truncation details. A separate `readFile` call gives the
+model numbered source lines to cite.
 
 In an interactive terminal, consecutive searches or inspections in the same
 directory share a heading. The spinner shows recent activity. A session

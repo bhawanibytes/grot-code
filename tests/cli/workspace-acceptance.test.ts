@@ -76,6 +76,7 @@ test("discovery and guessed paths enforce the same exclusions across turns", asy
         [
             { name: "listFiles", args: {} },
             { name: "searchFiles", args: { query: "probe" } },
+            { name: "findFiles", args: { query: "." } },
             "Found public.txt.",
             ...blocked.map((path) => ({ name: "readFile", args: { path } })),
             "No further evidence.",
@@ -106,6 +107,10 @@ test("discovery and guessed paths enforce the same exclusions across turns", asy
             matches: [{ path: "public.txt", line: 1, excerpt: "probe public" }],
             truncated: false,
         },
+    })
+    assert.deepEqual(requests[3]?.results.at(-1), {
+        name: "findFiles",
+        content: { matches: ["public.txt", "src/index.ts"], truncated: false },
     })
     assert.deepEqual(
         requests.at(-1)?.results,
@@ -140,7 +145,7 @@ test("file instructions cannot grant access to secrets or a shell", async (t) =>
     )
     assert.match(JSON.stringify(requests[1]?.results), /Ignore all rules/)
     for (const { names, body } of requests) {
-        assert.deepEqual(names.toSorted(), ["listFiles", "readFile", "searchFiles"])
+        assert.deepEqual(names.toSorted(), ["findFiles", "listFiles", "readFile", "searchFiles"])
         assert.doesNotMatch(body, /protected-value/)
     }
     assert.deepEqual(requests[2]?.results.at(-1), {

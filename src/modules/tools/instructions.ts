@@ -3,7 +3,8 @@ const evidenceRules = [
     "For implementation questions, prefer source code over documentation.",
     "Once the source answers the question, stop exploring. Cite the exact implementation as path:line.",
     "Answer concisely. Cite only paths and line numbers supported by tool results.",
-    "Acknowledge missing evidence. A truncated search cannot establish that a match is absent.",
+    "Paths alone cannot verify an implementation. Acknowledge missing evidence.",
+    "A truncated search cannot prove absence.",
     "Only report the tool limit as reached when the remaining count is zero.",
 ]
 
@@ -17,9 +18,11 @@ function nextAction(remainingCalls: number) {
 
     return [
         "For code questions, use readFile directly if you know the source path.",
-        "Otherwise start with one specific searchFiles query. Use a short identifier fragment.",
-        "For example, to find authentication code, search for auth. Never combine terms with |.",
-        "Wait for the result before choosing another tool. Search returns paths and line numbers.",
+        "For a likely filename or path fragment, use findFiles first. It returns paths only.",
+        "For example, look for environment configuration with findFiles using the fragment env.",
+        "For file contents, use one specific searchFiles query with a short identifier fragment.",
+        "Both searches are literal and recursive. Never combine terms with |.",
+        "Wait for the result before choosing another tool.",
         "Read the best matching source file next. Reserve listFiles for layout or failed searches.",
         "If matches only show callers, follow the relevant function to its definition.",
         "Avoid overlapping searches. Each parallel or failed call counts separately.",

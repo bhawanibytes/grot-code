@@ -25,7 +25,7 @@ function safeMessage(message: ModelMessage): ModelMessage {
 type Step = { stepNumber: number; messages: readonly ModelMessage[] }
 
 export function workspaceOptions(workspace: Workspace, budget = createTurnBudget()) {
-    const { listFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
+    const { listFiles, findFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
 
     function prepareStep({ stepNumber, messages }: Step) {
         workspace.signal?.throwIfAborted()
@@ -50,6 +50,7 @@ export function workspaceOptions(workspace: Workspace, budget = createTurnBudget
         stopWhen: [isStepCount(maxModelRequests), budget.isFinalRequest],
         tools: {
             listFiles: tool({ ...listFiles, execute: budget.limit(listFiles.execute) }),
+            findFiles: tool({ ...findFiles, execute: budget.limit(findFiles.execute) }),
             searchFiles: tool({ ...searchFiles, execute: budget.limit(searchFiles.execute) }),
             readFile: tool({ ...readFile, execute: budget.limit(readFile.execute) }),
         },

@@ -35,7 +35,8 @@ test("four calls leave the fifth request for a final answer and the next turn st
     assert.equal(events.length, maxToolCalls + 1)
     const fresh = requests[maxModelRequests]
     assert.ok(fresh)
-    assert.equal(fresh.tools?.length, 3)
+    assert.ok(fresh.tools?.some((tool) => tool.name === "findFiles"))
+    assert.deepEqual(fresh.tools, requests[0]?.tools)
     assert.equal(systemInstructions(fresh), systemInstructions(requests[0]))
     assert.doesNotMatch(JSON.stringify(fresh.prompt), /export const answer|tool-result/)
     assert.deepEqual(reports, [
@@ -52,7 +53,7 @@ test("parallel calls share one budget, including denied, failed and invalid requ
             toolCall("readFile", { path: ".env" }, 1),
             toolCall("readFile", { path: "missing" }, 2),
             toolCall("readFile", read.input, 3),
-            toolCall("listFiles", {}, 4),
+            toolCall("findFiles", { query: "index" }, 4),
             toolCall("readFile", read.input, 5),
         ],
         "tool-calls",

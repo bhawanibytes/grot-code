@@ -268,8 +268,9 @@ directly so the 100-entry display limit on `listFiles` cannot hide later hits.
 
 ### Finding a file by path
 
-[findFiles](../src/modules/workspace/find-files.ts) is internal until the
-agent integration step. Use it when you know part of the filename or path.
+Use [findFiles](../src/modules/workspace/find-files.ts) when you know part
+of a filename or path. The SDK tool accepts a required `query` and an
+optional `directory`, using the same strict schema as `searchFiles`.
 
 ```ts
 const result = await findFiles(workspace, "env", "src")
@@ -293,7 +294,7 @@ The CLI defaults to chat. To follow a tool call offline, start with
 [runWorkspaceTurn](../tests/helpers/tool-model.ts). It runs the SDK's
 `streamText` against a scripted model and records each provider request.
 
-1. [workspaceOptions](../src/lib/ai/workspace.ts) registers the three tools
+1. [workspaceOptions](../src/lib/ai/workspace.ts) registers the four tools
    and supplies instructions about untrusted text, citations and partial results.
 2. [createWorkspaceTools](../src/modules/tools/workspace.ts) binds each
    operation to the supplied workspace. The [contracts](../src/modules/tools/contract.ts)
@@ -312,8 +313,10 @@ counts rejected requests and declines to repair them.
 
 Before each model request, `prepareStep` uses the remaining tool count from
 that budget to build the [workspace instructions](../src/modules/tools/instructions.ts).
-For code questions, the instructions recommend reading a known path directly
-or starting with one literal search and then checking the best source match.
+For code questions, read a known path directly. Use `findFiles` for path
+fragments and `searchFiles` for text in a file. The
+[discovery walkthrough](../tests/cli/find-files.test.ts) checks that the
+provider receives candidate paths first and numbered text only after a read.
 The model can still request several tools at once. Count each call separately.
 With one call left, the instructions recommend a direct read if evidence is
 missing. At zero, the adapter disables tools and requests a final answer.
@@ -362,7 +365,7 @@ launch restores the selected model without granting workspace access.
 | Event | When it appears |
 | --- | --- |
 | `list` | A directory scan passes its final checks, including during recursive search. |
-| `inspect` | Listing a directory reads a file to check that it contains valid text. |
+| `inspect` | Directory listing or path discovery checks a candidate file for valid text. |
 | `search` | Search reads an allowed text file, even when the query has no hits. |
 | `read` | A direct read accepts a file, including when the requested range is empty. |
 

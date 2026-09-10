@@ -88,5 +88,16 @@ export async function runWorkspaceTurn(
     const results = last.prompt
         .filter((message) => message.role === "tool")
         .flatMap((message) => message.content)
+        .map((part) => {
+            assert.equal(part.type, "tool-result")
+            return part
+        })
     return { requests, results, chunks }
+}
+
+type ToolResult = Awaited<ReturnType<typeof runWorkspaceTurn>>["results"][number]
+
+export function jsonResult({ output }: ToolResult) {
+    assert.equal(output.type, "json")
+    return output.value
 }
