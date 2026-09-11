@@ -10,9 +10,10 @@
   and five model requests. Ctrl+C stops exploration and preserves earlier turns.
 - Group consecutive searches and inspections by directory in interactive
   terminals. Redirected traces retain one line per access.
-- Guide code searches toward source definitions. Discard incomplete workspace
-  replies ending in raw tool calls and preserve provider diagnostics when
-  the last model request fails.
+- Guide code searches toward source definitions. Recommend a content search
+  when filename discovery misses and only one call remains.
+- Discard incomplete workspace replies ending in raw tool calls and preserve
+  provider diagnostics when the last model request fails.
 
 ## 0.1.1 — Terminal experience
 

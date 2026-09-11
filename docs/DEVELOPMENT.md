@@ -318,8 +318,9 @@ fragments and `searchFiles` for text in a file. The
 [discovery walkthrough](../tests/cli/find-files.test.ts) checks that the
 provider receives candidate paths first and numbered text only after a read.
 The model can still request several tools at once. Count each call separately.
-With one call left, the instructions recommend a direct read if evidence is
-missing. At zero, the adapter disables tools and requests a final answer.
+When filename discovery misses, try a literal content search. With one call
+left, read a likely source path or use `searchFiles` to get numbered lines
+if no path is known. At zero, the adapter disables tools and requests a final answer.
 
 The [stream adapter](../src/lib/ai/model.ts) checks the final text as well
 as the finish reason. Some providers emit a trailing `<tool_call>` with
@@ -332,6 +333,12 @@ The budget counts reserved calls, including denied and invalid ones.
 Subtracting successful results gives the number of unsuccessful calls.
 An empty or truncated search result still counts as a successful operation.
 Requests rejected after all slots are taken cannot spend another slot.
+
+To compare exploration strategies, run `pnpm bundle:tests` followed by
+`node --test .test-dist/suites/tools/exploration.test.js`. The
+[offline comparison](../tests/tools/exploration.test.ts) records the provider
+requests and counts file events separately from tool calls. Check the
+[budget results](releases/v0.2.0.md#exploration-budget) before changing the limits.
 
 ### Check the compiled CLI offline
 

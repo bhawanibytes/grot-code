@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { lastToolOutputs, systemInstructions } from "../helpers/model-request"
+import { checkFinalRequest, lastToolOutputs, systemInstructions } from "../helpers/model-request"
 import { answer, ask, requestTool, response, toolCall, workspaceAgent } from "../helpers/tool-model"
 import { tracedProject, writeProjectFiles } from "../helpers/workspace"
 
@@ -77,6 +77,38 @@ test("failed, blocked and malformed calls also reduce the advertised count", asy
     await ask(agent, question)
     assert.deepEqual(events, [])
     assert.match(systemInstructions(requests[1]), /1 tool call left/)
+})
+
+test("with no known path the last call can still return a numbered source match", async (t) => {
+    const { root, workspace } = await tracedProject(t)
+    const path = "src/settings.ts"
+    const excerpt = "const settings = schema.safeParse(source)"
+    await writeProjectFiles(root, { [path]: `// Load settings\n${excerpt}` })
+    const calls = [
+        { toolName: "findFiles", input: { query: "env" } },
+        { toolName: "searchFiles", input: { query: "process.env" } },
+        { toolName: "findFiles", input: { query: "config" } },
+        { toolName: "searchFiles", input: { query: "safeParse" } },
+    ]
+    const reply = "src/settings.ts:2 parses source. I could not verify where source comes from."
+    const { agent, requests } = workspaceAgent(workspace, [
+        ...calls.map(requestTool),
+        answer(reply),
+    ])
+    const result = await ask(agent, question)
+
+    for (const request of requests.slice(1, 4)) {
+        assert.deepEqual(lastToolOutputs(request), [{ matches: [], truncated: false }])
+    }
+    assert.match(systemInstructions(requests[1]), /If no path matches, try searchFiles/)
+    const instructions = systemInstructions(requests[3])
+    assert.match(instructions, /1 tool call left/)
+    assert.match(instructions, /no likely path.*searchFiles/)
+    checkFinalRequest(requests[4])
+    assert.deepEqual(lastToolOutputs(requests[4]), [
+        { matches: [{ path, line: 2, excerpt }], truncated: false },
+    ])
+    assert.deepEqual(result.chunks, [reply])
 })
 
 test("the search schema explains literal matching and a pipe stays part of the query", async (t) => {

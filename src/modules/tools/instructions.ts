@@ -13,7 +13,10 @@ function nextAction(remainingCalls: number) {
         return "Tools are disabled. Give your final answer in prose. State any gaps. Never print tool calls."
     }
     if (remainingCalls === 1) {
-        return "If you still need implementation evidence, use readFile on the most likely source file."
+        return [
+            "If evidence is missing, use readFile on the most likely source file.",
+            "With no likely path, use searchFiles with one literal identifier to get numbered lines.",
+        ].join(" ")
     }
 
     return [
@@ -23,7 +26,8 @@ function nextAction(remainingCalls: number) {
         "For file contents, use one specific searchFiles query with a short identifier fragment.",
         "Both searches are literal and recursive. Never combine terms with |.",
         "Wait for the result before choosing another tool.",
-        "Read the best matching source file next. Reserve listFiles for layout or failed searches.",
+        "Read the best matching source file next. If no path matches, try searchFiles.",
+        "Reserve listFiles for layout questions.",
         "If matches only show callers, follow the relevant function to its definition.",
         "Avoid overlapping searches. Each parallel or failed call counts separately.",
     ].join(" ")
