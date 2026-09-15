@@ -134,6 +134,11 @@ Both searches use case-sensitive literal text. Each prompt permits up to
 four tool calls and five model requests. Workspace mode waits for a final
 answer before displaying it. Press Ctrl+C to interrupt a turn.
 
+If a model stops with an empty reply or an unexecuted tool call in its
+text after a successful lookup, Grot can use one remaining request to
+ask for an answer from the same results. Tools stay disabled for that
+request. It counts toward the five-request limit and provider usage.
+
 For example, ask “Find files with `env` in their path and show where
 environment variables are validated.” The model can use `findFiles` to
 discover candidate paths. Grot checks matching files locally and returns
@@ -156,7 +161,9 @@ Redirect stderr to keep one access event per line. Both formats preserve
 repeated accesses and report usage before the completed answer. For example,
 `[workspace] Tool calls 4/4 (2 unsuccessful) · Model requests 4/5` means
 all four calls were used. Invalid requests and unavailable files can consume
-calls without adding a path to the trace. One search can visit many files.
+calls without adding a path to the trace. Repeating the same tool with
+the same arguments in one prompt also spends a call, but Grot skips the
+duplicate filesystem access. One search can visit many files.
 
 To return to ordinary chat, restart without `--workspace`. This also lets
 you retry if the provider rejects tools. Grot never saves the opt-in.

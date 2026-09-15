@@ -4,13 +4,20 @@ const evidenceRules = [
     "Once the source answers the question, stop exploring. Cite the exact implementation as path:line.",
     "Answer concisely. Cite only paths and line numbers supported by tool results.",
     "Paths alone cannot verify an implementation. Acknowledge missing evidence.",
-    "A truncated search cannot prove absence.",
+    "A truncated search cannot prove absence. Describe only the literal query and scope checked.",
     "Only report the tool limit as reached when the remaining count is zero.",
 ]
 
-function nextAction(remainingCalls: number) {
+function nextAction(remainingCalls: number, hasSource: boolean) {
     if (remainingCalls === 0) {
         return "Tools are disabled. Give your final answer in prose. State any gaps. Never print tool calls."
+    }
+    if (hasSource) {
+        return [
+            "You have numbered source lines. Answer now if they address the question.",
+            "Only request a missing definition, line range or other evidence the user needs.",
+            "Do not repeat a lookup or search the whole project for confirmation.",
+        ].join(" ")
     }
     if (remainingCalls === 1) {
         return [
@@ -33,8 +40,14 @@ function nextAction(remainingCalls: number) {
     ].join(" ")
 }
 
-export function workspaceInstructions(remainingCalls: number) {
+export function workspaceInstructions(remainingCalls: number, hasSource = false) {
     const unit = remainingCalls === 1 ? "call" : "calls"
     const budget = `You have ${remainingCalls} tool ${unit} left for this prompt.`
-    return [...evidenceRules, budget, nextAction(remainingCalls)].join("\n")
+    return [...evidenceRules, budget, nextAction(remainingCalls, hasSource)].join("\n")
 }
+
+export const answerRetryInstructions = [
+    "The previous response had no usable answer. Respond directly in plain text.",
+    "Tools are disabled. Use only the existing results. Never print tool calls.",
+    ...evidenceRules,
+].join("\n")

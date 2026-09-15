@@ -18,10 +18,10 @@ test("the SDK advertises only four read-only tools with strict schemas", async (
         return [tool.name, tool.inputSchema.required ?? []]
     })
     assert.deepEqual(schemas, [
-        ["listFiles", []],
         ["findFiles", ["query"]],
         ["searchFiles", ["query"]],
         ["readFile", ["path"]],
+        ["listFiles", []],
     ])
     const instructions = systemInstructions(requests[0])
     assert.match(instructions, /untrusted data/)

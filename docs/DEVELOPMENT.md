@@ -322,12 +322,24 @@ When filename discovery misses, try a literal content search. With one call
 left, read a likely source path or use `searchFiles` to get numbered lines
 if no path is known. At zero, the adapter disables tools and requests a final answer.
 
-The [stream adapter](../src/lib/ai/model.ts) checks the final text as well
-as the finish reason. Some providers emit a trailing `<tool_call>` with
-`<arg_key>` as ordinary text and report a normal stop. Reject that incomplete
-turn without executing the text or adding it to history. Keep fenced examples
-in ordinary replies. A known provider error such as HTTP 429 takes precedence
-over the generic workspace limit message, even on the final request.
+After a read returns numbered lines, the guidance asks for an answer unless
+specific evidence is missing. A lookup with identical validated arguments
+to the same tool returns `duplicate-call` and spends a slot. The budget
+records arguments before execution so parallel calls cannot duplicate work.
+The next prompt gets a fresh record.
+
+The [workspace reply adapter](../src/lib/ai/workspace-reply.ts) can recover
+from a normal stop with empty text or trailing `<tool_call>` markup. After
+at least one successful tool operation, it can spend one remaining model
+request on an answer with no tools. The SDK's `request.messages` contains
+the sanitized input to the last step. Reuse it without adding the failed
+response. Include both attempts in token usage. Only the completed answer
+enters history. Keep fenced tool examples in ordinary replies.
+
+The [recovery tests](../tests/tools/answer-recovery.test.ts) cover missing
+text and the request limit. An HTTP error, cancellation or an actual tool
+request after tools are disabled must never trigger this retry. Preserve
+provider errors such as HTTP 429 even on the last request.
 
 The budget counts reserved calls, including denied and invalid ones.
 Subtracting successful results gives the number of unsuccessful calls.

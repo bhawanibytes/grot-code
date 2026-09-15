@@ -51,3 +51,31 @@ test("the compiled CLI can discover a path and verify its implementation in two 
     )
     assert.match(stderr, /Tool calls 2\/4 · Model requests 3\/5/)
 })
+
+test("the CLI can recover an empty answer without rereading files or exposing the retry", async (t) => {
+    const { root } = await temporaryProject(t)
+    const { path, question, reply } = await writeEnvironmentProject(root)
+    const { requests, stdout, stderr } = await workspaceSession(
+        t,
+        root,
+        [question, "Thanks."],
+        [
+            { name: "findFiles", args: { query: "env" } },
+            { name: "readFile", args: { path } },
+            "   ",
+            reply,
+            "You're welcome.",
+        ],
+    )
+
+    const retry = requests[3]
+    assert.ok(retry)
+    assert.deepEqual(retry.names, [])
+    assert.deepEqual(retry.results, requests[2]?.results)
+    assert.match(retry.body, /keySchema.safeParse/)
+    assert.equal(stdout.split(reply).length, 2)
+    assert.doesNotMatch(stdout, /no answer text|limit reached/)
+    assert.match(stderr, /Tool calls 2\/4 · Model requests 4\/5/)
+    assert.equal(stderr.match(/\[workspace\] read /g)?.length, 1)
+    assert.deepEqual(requests[4]?.results, [])
+})

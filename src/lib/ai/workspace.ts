@@ -22,17 +22,24 @@ function safeMessage(message: ModelMessage): ModelMessage {
     return { ...message, content: message.content.map(safeToolOutput) }
 }
 
-type Step = { stepNumber: number; messages: readonly ModelMessage[] }
+type Step = { messages: readonly ModelMessage[] }
 
 export function workspaceOptions(workspace: Workspace, budget = createTurnBudget()) {
     const { listFiles, findFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
+    let hasSource = false
 
-    function prepareStep({ stepNumber, messages }: Step) {
+    async function readSource(input: Parameters<typeof readFile.execute>[0]) {
+        const result = await readFile.execute(input)
+        if ("lines" in result && result.lines.length > 0) hasSource = true
+        return result
+    }
+
+    function prepareStep({ messages }: Step) {
         workspace.signal?.throwIfAborted()
-        const remainingCalls = budget.beginRequest(stepNumber)
+        const remainingCalls = budget.beginRequest()
         const step = {
             messages: messages.map(safeMessage),
-            instructions: workspaceInstructions(remainingCalls),
+            instructions: workspaceInstructions(remainingCalls, hasSource),
         }
         if (remainingCalls === 0) return { ...step, activeTools: [], toolChoice: "none" as const }
         return step
@@ -48,11 +55,12 @@ export function workspaceOptions(workspace: Workspace, budget = createTurnBudget
         prepareStep,
         repairToolCall,
         stopWhen: [isStepCount(maxModelRequests), budget.isFinalRequest],
+        // Present targeted lookups before directory exploration.
         tools: {
-            listFiles: tool({ ...listFiles, execute: budget.limit(listFiles.execute) }),
             findFiles: tool({ ...findFiles, execute: budget.limit(findFiles.execute) }),
             searchFiles: tool({ ...searchFiles, execute: budget.limit(searchFiles.execute) }),
-            readFile: tool({ ...readFile, execute: budget.limit(readFile.execute) }),
+            readFile: tool({ ...readFile, execute: budget.limit(readSource) }),
+            listFiles: tool({ ...listFiles, execute: budget.limit(listFiles.execute) }),
         },
     }
 }

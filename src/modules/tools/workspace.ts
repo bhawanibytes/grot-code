@@ -17,7 +17,7 @@ const readInput = lineRange.safeExtend({ path: z.string().min(1) })
 export function createWorkspaceTools(workspace: Workspace) {
     return {
         listFiles: defineTool(
-            "List the immediate children of one directory (default root).",
+            "List immediate children for layout questions. For code locations, use a search.",
             directoryInput,
             ({ directory }) => listFiles(workspace, directory),
         ),

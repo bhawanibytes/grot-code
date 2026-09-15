@@ -12,8 +12,11 @@
   terminals. Redirected traces retain one line per access.
 - Guide code searches toward source definitions. Recommend a content search
   when filename discovery misses and only one call remains.
-- Discard incomplete workspace replies ending in raw tool calls and preserve
-  provider diagnostics when the last model request fails.
+- Skip duplicate workspace lookups within a prompt. After a source read,
+  ask the model to answer from the evidence it has.
+- Use one remaining request to recover an empty reply or trailing tool
+  markup after a successful lookup. Disable tools during recovery and
+  distinguish missing answer text from provider errors and tool limits.
 
 ## 0.1.1 — Terminal experience
 

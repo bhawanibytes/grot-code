@@ -47,6 +47,11 @@ function httpMessage(error: object) {
 
 const safeWorkspaceError = Symbol("workspace error")
 
+export function emptyWorkspaceReply() {
+    const message = "The model returned no answer text. Try a narrower question or another model."
+    return Object.assign(new Error(message), { [safeWorkspaceError]: true })
+}
+
 export function workspaceFailure(error: unknown, limitReached: boolean) {
     const fallback = limitReached
         ? "Workspace limit reached without a final answer. Try a narrower question."
