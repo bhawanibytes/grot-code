@@ -46,6 +46,10 @@ export function workspaceInstructions(remainingCalls: number, hasSource = false)
     return [...evidenceRules, budget, nextAction(remainingCalls, hasSource)].join("\n")
 }
 
+export const answerPrompt =
+    "Answer the latest question now using only the workspace results above. " +
+    "Cite the relevant source lines and state any gaps."
+
 export const answerRetryInstructions = [
     "The previous response had no usable answer. Respond directly in plain text.",
     "Tools are disabled. Use only the existing results. Never print tool calls.",

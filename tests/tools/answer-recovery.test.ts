@@ -64,8 +64,37 @@ test("a reasoning-only stop after four calls can use the fifth request for an an
     assert.ok(next?.tools?.length)
     assert.doesNotMatch(
         JSON.stringify(next.prompt),
-        /keySchema.safeParse|private reasoning|tool-result/,
+        /keySchema.safeParse|private reasoning|tool-result|workspace results above/,
     )
+})
+
+test("a follow-up gets one closing instruction only after spending the tool budget", async (t) => {
+    const { workspace } = await tracedProject(t)
+    const { agent, requests } = workspaceAgent(workspace, [
+        answer("Previous answer."),
+        requestTool({ toolName: "findFiles", input: { query: "index" } }, 1),
+        requestTool(read, 2),
+        requestTool({ toolName: "searchFiles", input: { query: "answer" } }, 3),
+        requestTool({ toolName: "listFiles", input: {} }, 4),
+        answer("See src/index.ts:1."),
+    ])
+    const first = await ask(agent, "A previous question")
+    const question = "Where is the answer declared?"
+    const result = await ask(first.agent, question)
+
+    assert.equal(requests.length, 6)
+    for (const request of requests.slice(0, 5)) {
+        assert.doesNotMatch(JSON.stringify(request.prompt), /workspace results above/)
+    }
+    const final = requests[5]
+    assert.ok(final)
+    checkFinalRequest(final)
+    assert.match(JSON.stringify(final.prompt), /export const answer = 42/)
+    assert.deepEqual(result.agent.history, [
+        ...first.agent.history,
+        { role: "user", content: question },
+        { role: "assistant", content: "See src/index.ts:1." },
+    ])
 })
 
 test("recovery stops after one empty retry even when more requests remain", async (t) => {

@@ -1,7 +1,7 @@
 import { isStepCount, type ModelMessage, type ToolModelMessage, tool } from "ai"
 import { maxModelRequests } from "@/configs/workspace"
 import { createTurnBudget } from "@/modules/tools/budget"
-import { workspaceInstructions } from "@/modules/tools/instructions"
+import { answerPrompt, workspaceInstructions } from "@/modules/tools/instructions"
 import { createWorkspaceTools } from "@/modules/tools/workspace"
 import type { Workspace } from "@/modules/workspace/root"
 
@@ -24,6 +24,13 @@ function safeMessage(message: ModelMessage): ModelMessage {
 
 type Step = { messages: readonly ModelMessage[] }
 
+// Some models keep planning when the last message is a tool result.
+// A retry may already contain this prompt from the final budgeted step.
+export function answerMessages(messages: ModelMessage[]): ModelMessage[] {
+    if (messages.at(-1)?.role !== "tool") return messages
+    return [...messages, { role: "user", content: answerPrompt }]
+}
+
 export function workspaceOptions(workspace: Workspace, budget = createTurnBudget()) {
     const { listFiles, findFiles, searchFiles, readFile } = createWorkspaceTools(workspace)
     let hasSource = false
@@ -37,12 +44,15 @@ export function workspaceOptions(workspace: Workspace, budget = createTurnBudget
     function prepareStep({ messages }: Step) {
         workspace.signal?.throwIfAborted()
         const remainingCalls = budget.beginRequest()
-        const step = {
-            messages: messages.map(safeMessage),
-            instructions: workspaceInstructions(remainingCalls, hasSource),
+        const safeMessages = messages.map(safeMessage)
+        const instructions = workspaceInstructions(remainingCalls, hasSource)
+        if (remainingCalls > 0) return { messages: safeMessages, instructions }
+        return {
+            messages: answerMessages(safeMessages),
+            instructions,
+            activeTools: [],
+            toolChoice: "none" as const,
         }
-        if (remainingCalls === 0) return { ...step, activeTools: [], toolChoice: "none" as const }
-        return step
     }
 
     // The SDK skips execute for malformed inputs and unknown tools.

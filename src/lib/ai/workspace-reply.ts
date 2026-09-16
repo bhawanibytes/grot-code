@@ -6,7 +6,7 @@ import { answerRetryInstructions } from "@/modules/tools/instructions"
 import type { ToolWorkspace } from "@/modules/tools/workspace"
 import { reportedModel } from "./metadata"
 import type { ModelRequest } from "./request"
-import { workspaceOptions } from "./workspace"
+import { answerMessages, workspaceOptions } from "./workspace"
 
 // A provider may end a planning sentence with a tool call encoded as plain text.
 function endsWithToolCall(text: string) {
@@ -60,7 +60,7 @@ async function getAnswer(
     const retry = await collectAnswer(
         streamText({
             ...options,
-            messages: first.messages,
+            messages: answerMessages(first.messages),
             instructions: answerRetryInstructions,
             toolChoice: "none",
         }),

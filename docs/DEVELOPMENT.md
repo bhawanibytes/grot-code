@@ -336,6 +336,13 @@ the sanitized input to the last step. Reuse it without adding the failed
 response. Include both attempts in token usage. Only the completed answer
 enters history. Keep fenced tool examples in ordinary replies.
 
+When tools are disabled, [answerMessages](../src/lib/ai/workspace.ts) adds
+a short user-role instruction after the last tool result. This tells the
+model to answer the latest question using the available evidence. The text
+is fixed and contains no file data. Keep this instruction out of the
+conversation history. A retry may already have it in `request.messages`,
+so append it only when the last message is a tool result.
+
 The [recovery tests](../tests/tools/answer-recovery.test.ts) cover missing
 text and the request limit. An HTTP error, cancellation or an actual tool
 request after tools are disabled must never trigger this retry. Preserve

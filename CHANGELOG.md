@@ -17,6 +17,8 @@
 - Use one remaining request to recover an empty reply or trailing tool
   markup after a successful lookup. Disable tools during recovery and
   distinguish missing answer text from provider errors and tool limits.
+- When tools are disabled, ask the model to answer from the available
+  results, cite relevant source lines and explain any gaps.
 
 ## 0.1.1 — Terminal experience
 
